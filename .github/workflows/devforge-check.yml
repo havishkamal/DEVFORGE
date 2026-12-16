@@ -1,0 +1,44 @@
+# Tests DevForge and then runs it on this repository.
+name: DevForge check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm test
+        env:
+          DEVFORGE_DOCKER_TEST: '1'
+  self-check:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./
+        with:
+          log-file: fixtures/logs/failed-test.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: devforge-report
+          path: devforge-report/
+          retention-days: 7
