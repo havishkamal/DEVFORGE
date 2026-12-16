@@ -1,0 +1,4 @@
+# DevForge's own settings. Test samples are deliberately broken, so they are not scanned.
+exclude:
+  - "fixtures/**"
+  - "tests/**"

@@ -1,0 +1,75 @@
+name: 'DevForge Toolkit'
+author: 'Rajnirmal'
+description: 'Five developer tools in one: CI failure memory, setup checks, workflow audit, config map and change impact.'
+branding:
+  icon: 'check-square'
+  color: 'orange'
+inputs:
+  tools:
+    description: 'Comma-separated list: failurevault, cleanroom, workflowwaste, configgraph, changeradar. Empty means all enabled in .devforge.yml.'
+    required: false
+    default: ''
+  config:
+    description: 'Path of the optional configuration file.'
+    required: false
+    default: '.devforge.yml'
+  fail-on:
+    description: 'Fail the job on findings: none, error or warning.'
+    required: false
+    default: ''
+  report-dir:
+    description: 'Folder for report files.'
+    required: false
+    default: 'devforge-report'
+  github-token:
+    description: 'Token used to read job logs and changed files.'
+    required: false
+    default: ${{ github.token }}
+  cleanroom-execute:
+    description: 'OPT-IN. "true" runs supported README commands inside Docker. Use only on code you trust.'
+    required: false
+    default: 'false'
+  vault-storage:
+    description: 'FailureVault history storage: file, or branch (OPT-IN, needs contents: write).'
+    required: false
+    default: 'file'
+  vault-path:
+    description: 'History file when vault-storage is file.'
+    required: false
+    default: '.devforge/failure-history.json'
+  vault-branch:
+    description: 'Data branch when vault-storage is branch.'
+    required: false
+    default: 'devforge-data'
+  run-id:
+    description: 'Workflow run to inspect. Defaults to the triggering or current run.'
+    required: false
+    default: ''
+  log-file:
+    description: 'Inspect a log file in the repository instead of using the GitHub API.'
+    required: false
+    default: ''
+  base-ref:
+    description: 'Compare from this commit or branch.'
+    required: false
+    default: ''
+  head-ref:
+    description: 'Compare to this commit or branch.'
+    required: false
+    default: ''
+outputs:
+  status:
+    description: 'passed, findings or failed.'
+  errors:
+    description: 'Number of errors.'
+  warnings:
+    description: 'Number of warnings.'
+  findings:
+    description: 'Total number of findings.'
+  report-path:
+    description: 'Path of the Markdown report.'
+  json-path:
+    description: 'Path of the JSON report.'
+runs:
+  using: 'node24'
+  main: 'src/main.js'
