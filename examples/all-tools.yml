@@ -1,0 +1,24 @@
+# Copy to .github/workflows/devforge.yml in the project you want to check.
+# Replace YOUR-USERNAME with your GitHub username.
+name: DevForge
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: devforge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  devforge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # ChangeRadar compares commits
+      - uses: YOUR-USERNAME/DevForge@v1
+        with:
+          tools: cleanroom, workflowwaste, configgraph, changeradar

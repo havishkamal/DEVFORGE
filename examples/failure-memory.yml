@@ -1,0 +1,24 @@
+# Records failures of your "CI" workflow. Change "CI" to your workflow's name.
+# OPT-IN: history is saved on a separate branch, so this needs "contents: write".
+# The file must be on your default branch before it starts working.
+name: DevForge failure memory
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: devforge-vault
+jobs:
+  vault:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5   # needed to read .devforge/resolutions.yml
+      - uses: YOUR-USERNAME/DevForge@v1
+        with:
+          tools: failurevault
+          vault-storage: branch

@@ -1,0 +1,19 @@
+# Optional. Copy to .devforge.yml in your project. Every line can be removed.
+fail-on: none            # none, error or warning
+exclude:
+  - "examples/**"
+tools:
+  failurevault:
+    similarity-threshold: 0.6
+    max-entries: 500
+    retention-days: 365
+  cleanroom:
+    enabled: true
+    files: ["README.md", "docs/setup.md"]
+    timeout-seconds: 300
+  workflowwaste:
+    ignore: ["no-path-filter"]
+  configgraph:
+    ignore: ["LEGACY_*"]
+  changeradar:
+    max-depth: 5

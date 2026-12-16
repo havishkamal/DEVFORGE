@@ -1,0 +1,6 @@
+2026-12-01T09:00:01.1234567Z ##[group]Run npm test
+2026-12-01T09:00:02.0000000Z > sample@1.0.0 test
+2026-12-01T09:00:03.0000000Z TypeError: Cannot read properties of undefined (reading 'total')
+2026-12-01T09:00:03.1000000Z     at sum (/home/runner/work/sample/sample/src/cart.js:12:8)
+2026-12-01T09:00:03.2000000Z not ok 1 - adds the items in 42ms
+2026-12-01T09:00:04.0000000Z ##[error]Process completed with exit code 1.
