@@ -25,7 +25,7 @@ export function shouldCopyToCleanRoom(source, root) {
   if (parts.some((part) => OMIT_DIRS.has(part.toLowerCase()))) return false;
   const name = parts.at(-1).toLowerCase();
   if (name === '.env' || name.startsWith('.env.') || OMIT_FILES.has(name)) return false;
-  if (/^service[-_]account.*\.json$/i.test(name) || /^service[-_]account.*\.json$/i.test(name)) return false;
+  if (/^service[-_]account.*\.json$/i.test(name)) return false;
   if (SECRET_EXTENSIONS.has(path.extname(name))) return false;
   try { if (fs.lstatSync(source).isSymbolicLink()) return false; } catch { return false; }
   return true;
