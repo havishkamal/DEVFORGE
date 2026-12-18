@@ -19,9 +19,10 @@ process, memory and CPU limits, and receives no GitHub token or host environment
 variables.
 
 The temporary copy excludes Git metadata, dependency/build folders, common
-credential files (including `.env*`, `.npmrc`, `.pypirc`, `.netrc`,
-Git credential files and common cloud/SSH credential directories), and
-symbolic links.
+credential files and local state (including `.env*`, `.envrc`, `.npmrc`,
+`.pypirc`, `pip.conf`, `.netrc`, Git credential files, common cloud/SSH/CLI
+credential directories, NuGet and Bundler credential folders, service-account
+JSON files, Terraform state files and symbolic links.
 
 **Network access remains enabled** so package managers can download dependencies.
 A setup command may still execute project-controlled scripts and communicate
