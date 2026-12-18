@@ -1,3 +1,4 @@
+
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,7 +36,7 @@ export function dockerArgs({ image, argv }, workDir, cwd, name, user) {
 const defaultExec = (file, args, options) => new Promise((resolve) => {
   execFile(file, args, options, (error, stdout, stderr) => resolve({
     code: error ? (typeof error.code === 'number' ? error.code : 1) : 0,
-    timedOut: Boolean(error?.killed), output: `${stdout}${stderr}`,
+    timedOut: Boolean(error?.killed), output: `${stderr}\n${stdout}`,
   }));
 });
 
