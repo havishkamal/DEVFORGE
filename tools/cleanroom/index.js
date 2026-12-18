@@ -108,7 +108,7 @@ async function run(ctx) {
   const findings = [];
   const add = (level, rule, message, file, line) => findings.push({ level, rule, message, file, line });
   const notes = [
-    'Only fenced code blocks and local Markdown links are checked; instructions written as plain sentences are not.',
+    'Shell commands are detected in fenced code blocks and explicit inline-code snippets; unformatted prose is not interpreted as a command.',
     'Dependency checking covers JavaScript and TypeScript. Python imports are not compared with requirements.',
   ];
   if (!docs.length) return { summary: 'No setup documents were found.', findings: [{ level: 'warning', rule: 'missing-readme', message: 'The project has no README.md, so new developers have no setup instructions.' }], notes };
