@@ -1,60 +1,58 @@
 # Marketplace preparation
 
-## Four different things
+This document tracks the release process; it does not mean the Action has been
+published or approved.
 
-1. **Library:** the files in this folder. Done.
-2. **Working Action:** it has run successfully on GitHub. **Not yet verified.**
-3. **Release:** a tagged version, such as `v1.0.0`. Not created.
-4. **Marketplace listing:** the release published to Marketplace. Not done.
-
-## Listing text
+## Product identity
 
 - **Product:** DevForge
-- **Metadata name:** DevForge Toolkit (the form checks that it is unique)
+- **Action name:** DevForge Toolkit
 - **Tagline:** Five developer checks, one GitHub Action
-- **Description:** DevForge remembers CI failures, verifies setup instructions,
-  audits workflows, maps configuration and estimates change impact. Turn each
-  tool on or off. No paid services; risky features are opt-in.
-- **Primary category:** Continuous integration. **Second:** Code quality
+- **Description:** DevForge remembers CI failures, checks documented setup
+  instructions, audits GitHub Actions workflows, maps recognised settings and
+  estimates code-change impact.
+- **Suggested category:** Continuous integration or Code quality (confirm the
+  available categories in the Marketplace form).
 
-## Requirements
+## Current release status
 
-- A public repository with one `action.yml` at its root
-- A unique `name`: not an existing action, category, user or organisation
-- Two-factor authentication on your account
-- Acceptance of the GitHub Marketplace Developer Agreement
-- You meet GitHub's Terms of Service, including its minimum age of 13
-  (higher where local law requires)
+- Public repository and root `action.yml`: present.
+- Automated tests and fixture validation: previously passed on GitHub Actions.
+- Real-repository test: previously completed successfully on a separate test
+  repository. This is useful evidence, not proof of compatibility with every
+  project or environment.
+- Dedicated GUI/dashboard: not included in the current GitHub Action.
+- Official version tag/release: not created.
+- Marketplace listing: not submitted.
 
-Source: <https://docs.github.com/en/actions/sharing-automations/creating-actions/publishing-actions-in-github-marketplace>
-Read it again before publishing, because rules change. Actions that meet the
-requirements are published without a manual review.
+## Repository checklist
 
-## Repository settings checklist
-
-- [ ] Visibility: Public
-- [ ] Issues enabled
-- [ ] Private vulnerability reporting enabled (Settings, Advanced Security)
-- [ ] Description and topics added
-- [ ] Two-factor authentication on
+- [ ] Confirm repository visibility is Public.
+- [ ] Confirm Issues are enabled.
+- [ ] Add a concise repository description and relevant topics.
+- [ ] Enable private vulnerability reporting if available.
+- [ ] Review the current GitHub Marketplace publishing requirements.
+- [ ] Confirm account security and eligibility requirements.
 
 ## Submission checklist
 
-- [ ] "DevForge check" workflow is green
-- [ ] One example workflow tried in a second repository
-- [ ] README reads correctly on GitHub
-- [ ] Release `v1.0.0` drafted with "Publish this Action to the GitHub Marketplace"
+- [ ] All required workflow checks are green on the final commit.
+- [ ] Test the documented installation example in a separate repository.
+- [ ] Review README, licence, security notes and examples.
+- [ ] Create a versioned release (for example, `v1.0.0`) only after the
+  release candidate has passed.
+- [ ] Select the Marketplace publication option in the release form, if
+  eligible, and complete the required account-owner steps.
 
-## Versions and releases
+## Versioning
 
-Use `vMAJOR.MINOR.PATCH`: patch for fixes, minor for new features, major for
-breaking changes. Users write `@v1`, so keep a `v1` tag pointing at the newest
-`v1.x.x`. On the website: **Releases**, **Draft a new release**, create the tag,
-**Publish release**. Create a second release with the tag `v1` (leave the
-Marketplace box unchecked). To move `v1` later, delete that release and its tag,
-then create it again.
+Use `vMAJOR.MINOR.PATCH`: patch for compatible fixes, minor for compatible
+features, major for breaking changes. If maintaining a moving major tag such
+as `v1`, update it deliberately after each compatible v1 release and verify
+that it points to the intended commit.
 
-## Money
+## Commercial model
 
-A Marketplace action has no checkout or paid subscription. Anyone can use it free.
-GitHub Sponsors is a separate programme with its own sign-up and eligibility rules.
+Publishing a GitHub Action does not automatically create paid checkout or
+subscription functionality. Any sponsorship or paid offering is separate and
+has its own eligibility and setup requirements.
