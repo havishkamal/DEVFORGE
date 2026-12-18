@@ -2,16 +2,15 @@
 
 **Five developer checks, one GitHub Action.**
 
-DevForge reads your repository and writes a report on the workflow run page.
-It needs no paid service, no server and no install step.
+DevForge analyses a GitHub repository and publishes a readable summary plus Markdown and JSON reports on the workflow run. It requires no separate server, paid service or installation step in the consuming project.
 
 | Tool | ID | What it tells you |
 |---|---|---|
-| FailureVault | `failurevault` | Has this CI failure happened before, and how was it fixed? |
-| CleanRoom | `cleanroom` | Do your setup instructions match the project? |
-| WorkflowWaste | `workflowwaste` | Which parts of your workflows waste time or minutes? |
-| ConfigGraph | `configgraph` | Where is each setting defined and used? |
-| ChangeRadar | `changeradar` | What else might this code change affect? |
+| FailureVault | `failurevault` | Has this CI failure happened before, and was a resolution recorded? |
+| CleanRoom | `cleanroom` | Do documented setup instructions match files in the repository? |
+| WorkflowWaste | `workflowwaste` | Which common GitHub Actions inefficiencies may be worth reviewing? |
+| ConfigGraph | `configgraph` | Where are recognised settings defined and referenced, without printing their values? |
+| ChangeRadar | `changeradar` | Which files may be affected by a change, based on recognised imports? |
 
 ## Quick start
 
@@ -37,73 +36,101 @@ Leave it empty to run all five, or switch tools off in `.devforge.yml`
 
 | Input | Default | Meaning |
 |---|---|---|
-| `tools` | all | Tools to run |
+| `tools` | all enabled tools | Comma-separated tool IDs; `all` selects all five |
 | `config` | `.devforge.yml` | Settings file |
 | `fail-on` | `none` | `error` or `warning` makes the job fail on findings |
 | `report-dir` | `devforge-report` | Where report files are written |
-| `github-token` | workflow token | Reads job logs and changed files |
-| `cleanroom-execute` | `false` | Opt-in: run setup commands in Docker |
+| `github-token` | workflow token | Reads job logs and changed files where permitted |
+| `cleanroom-execute` | `false` | Opt-in: run supported README commands in Docker |
 | `vault-storage` | `file` | `file`, or `branch` (opt-in) |
 | `vault-path` | `.devforge/failure-history.json` | History file |
 | `vault-branch` | `devforge-data` | History branch |
 | `run-id` | current or triggering run | Run that FailureVault reads |
-| `log-file` | | Read a saved log instead of the API |
+| `log-file` | empty | Read a saved log instead of the API |
 | `base-ref`, `head-ref` | from the event | Commits that ChangeRadar compares |
 
-## Outputs
+## Outputs and reports
 
-`status` (`passed`, `findings`, `failed`), `errors`, `warnings`, `findings`,
-`report-path`, `json-path`. Each tool also writes `<id>.md` and `<id>.json`.
+The Action exposes `status` (`passed`, `findings`, `failed`), `errors`,
+`warnings`, `findings`, `report-path` and `json-path`. Each enabled tool
+writes its own `<tool-id>.md` and `<tool-id>.json`; combined reports are
+written as `report.md` and `report.json`.
 
 ## Permissions
 
+Start with the minimum permissions needed by the selected tools:
+
 | Feature | Permission |
 |---|---|
-| Static checks | `contents: read` |
-| FailureVault reading logs | `actions: read` |
-| ChangeRadar API fallback | `pull-requests: read` |
+| Static repository checks | `contents: read` |
+| FailureVault reading job logs | `actions: read` |
+| ChangeRadar pull-request API fallback | `pull-requests: read` |
 | FailureVault branch storage | `contents: write` |
+
+Grant `contents: write` only when you intentionally enable branch storage.
+Do not use a broad personal access token for routine runs.
 
 ## FailureVault memory
 
 - Use [examples/failure-memory.yml](examples/failure-memory.yml).
 - `branch` storage keeps history between runs on the `devforge-data` branch.
-- `file` storage writes a file on the runner. It is lost when the run ends unless
-  you save it yourself (for example with `actions/cache`, which also expires).
-- Retention: 500 entries, 365 days since last seen (both configurable).
-- To record a fix, add to `.devforge/resolutions.yml`:
-  `"the-fingerprint": "what fixed it"`
-- Anyone who can read your repository can read the history. Secrets are masked
-  by pattern matching, which cannot catch every secret.
+- `file` storage writes on the runner. It is lost when the run ends unless you
+  save it yourself; runner-local files are not persistent storage.
+- Retention defaults to 500 entries and 365 days since last seen (both configurable).
+- To record a fix, add a line to `.devforge/resolutions.yml`:
+  `"the-fingerprint": "what fixed it"`.
+- Anyone who can read the repository can read the history. Redaction is pattern
+  based and cannot guarantee removal of every possible secret. Treat logs and
+  reports as potentially sensitive.
 
-## Safety
+## Safety and execution
 
-- DevForge never edits your source files or workflows.
-- Setting values are never printed by ConfigGraph.
-- Command execution and branch writing can only be enabled in the workflow file.
-- CleanRoom execution uses a container with network access and a copy of the
-  project, with no tokens. It runs only `npm ci`, `npm install`, `npm test`,
-  `npm run <name>`, `pip install -r <file>`, `pip install .`, `pytest` and
-  `python -m pytest` / `unittest`, taken from the README.
+- DevForge does not intentionally edit source files or workflow definitions.
+- ConfigGraph reports setting names and locations, not their values.
+- CleanRoom command execution is **off by default** and must be explicitly enabled
+  in the workflow. Only a limited set of command shapes is eligible.
+- When enabled, CleanRoom runs commands in Docker against a temporary project
+  copy. It does not pass the GitHub token or host environment variables into the
+  container. It excludes common credential files and local credential folders.
+- The container has network access because package installation commands may
+  need to download dependencies. Docker isolation is not a guarantee that an
+  untrusted setup script is safe. Enable execution only for repositories you
+  trust. See [Security](docs/SECURITY.md).
 
-## Limitations
+## Supported scope and limitations
 
-- All analysis is rule and pattern based. It can miss things and can be wrong.
-- ChangeRadar and dependency checks follow JavaScript/TypeScript and Python only.
-- ConfigGraph does not read TOML, XML or code-based configuration.
-- Very large files (over 1 MB) and symbolic links are skipped.
-- Designed for GitHub-hosted Ubuntu runners. Other runners are untested.
+DevForge is a collection of repository checks, not a universal static analyser.
+Results are rule- and pattern-based; findings can be missed or incorrectly raised.
+Review recommendations before changing a project.
 
-## Developing
+| Tool | Main inputs | Important limits |
+|---|---|---|
+| FailureVault | GitHub Actions failed-job logs, or a supplied log file | Depends on accessible logs and recognisable error text; matches are hints, not proof |
+| CleanRoom | README and recognised setup documents/commands | Checks known command patterns and project files; cannot understand every instruction or shell |
+| WorkflowWaste | YAML files in `.github/workflows/` | Rule-based checks; does not follow reusable workflows or composite actions |
+| ConfigGraph | Recognised environment, JSON/YAML, properties, INI and Compose settings | Does not read TOML, XML or code-defined configuration; dynamic references may be missed |
+| ChangeRadar | Git changes and JavaScript/TypeScript or Python imports | Does not trace every language, alias, dynamic import, database or network dependency |
 
-Node.js 22 or newer. No packages to install.
+Additional limits:
+
+- Designed for GitHub-hosted Ubuntu runners. Windows, macOS and self-hosted
+  runners are not currently verified.
+- Files over 1 MB and symbolic links are skipped by repository file scanning.
+- ChangeRadar requires enough Git history to compare commits; use
+  `actions/checkout` with `fetch-depth: 0` when needed.
+- Reports are estimates and should not replace code review, CI tests or security tools.
+
+## Developing and testing
+
+Node.js 22 or newer. No packages need to be installed for the test suite.
 
 ```bash
 npm test
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md),
-[BEGINNER_GUIDE.md](BEGINNER_GUIDE.md) and [docs/MARKETPLACE.md](docs/MARKETPLACE.md).
+See [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md),
+[Beginner guide](BEGINNER_GUIDE.md), [Security](docs/SECURITY.md) and
+[Marketplace preparation](docs/MARKETPLACE.md).
 
 ## Licence
 
