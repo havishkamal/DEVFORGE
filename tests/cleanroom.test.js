@@ -75,3 +75,51 @@ test('real Docker isolation', { skip: !process.env.DEVFORGE_DOCKER_TEST }, async
   assert.equal(done.results[0].code, 0, done.results[0].tail);
   assert.match(done.results[0].tail, /\/work/);
 });
+
+
+test('recognises common plain-language installation commands across ecosystems', () => {
+  const text = [
+    'Install dependencies using npm ci before starting the app.',
+    'Run npm test to check the project.',
+    '- Install packages with pnpm install --frozen-lockfile.',
+    '1. Install Python packages using pip install -r requirements.txt.',
+    'Use uv sync to prepare the Python environment.',
+    'For Ruby, run bundle install.',
+    'Install PHP dependencies with composer install.',
+    'Run mvn test to verify the Java project.',
+    'Build the Rust project using cargo build.',
+    'Run dotnet test before submitting changes.',
+    'Download Go modules with go mod download.',
+    'Install dependencies using poetry install.',
+  ].join('\n');
+  const found = commandsIn(text).map((c) => c.text);
+  for (const expected of [
+    'npm ci', 'npm test', 'pnpm install --frozen-lockfile',
+    'pip install -r requirements.txt', 'uv sync', 'bundle install',
+    'composer install', 'mvn test', 'cargo build', 'dotnet test',
+    'go mod download', 'poetry install',
+  ]) assert.ok(found.includes(expected), expected);
+});
+
+test('recognises HTML, reStructuredText, AsciiDoc and indented command examples', () => {
+  const html = '<html><body><p>Install dependencies using npm ci.</p><p>Run npm test.</p></body></html>';
+  const rst = 'Installation\n============\nRun pip install -r requirements.txt:\n\n    python -m pytest';
+  const adoc = '== Setup\n\n* Install dependencies with bundle install.\n\n[source,shell]\n----\ncargo build\n----';
+  const found = [...commandsIn(html), ...commandsIn(rst), ...commandsIn(adoc)].map((c) => c.text);
+  for (const expected of ['npm ci', 'npm test', 'pip install -r requirements.txt', 'python -m pytest', 'bundle install', 'cargo build']) {
+    assert.ok(found.includes(expected), expected);
+  }
+});
+
+test('setup document defaults include common Markdown, HTML, RST and AsciiDoc files', async () => {
+  const ctx = context(tempDir({
+    'README.rst': 'Setup: run pip install -r requirements.txt.',
+    'docs/setup.adoc': 'Install dependencies with bundle install.',
+    'docs/install.html': '<p>Run npm ci.</p>',
+  }));
+  const result = await tool.run(ctx);
+  const rows = result.sections[0].rows;
+  assert.ok(rows.some((r) => r[0] === 'README.rst' && r[2].startsWith('pip install')));
+  assert.ok(rows.some((r) => r[0] === 'docs/setup.adoc' && r[2] === 'bundle install'));
+  assert.ok(rows.some((r) => r[0] === 'docs/install.html' && r[2] === 'npm ci'));
+});
