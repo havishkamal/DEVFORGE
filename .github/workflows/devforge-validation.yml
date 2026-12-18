@@ -10,6 +10,16 @@ on:
       - 'fixtures/**'
       - 'tests/**'
       - 'action.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/validate-fixture.js'
+      - '.github/workflows/devforge-validation.yml'
+      - 'tools/**'
+      - 'shared/**'
+      - 'fixtures/**'
+      - 'tests/**'
+      - 'action.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: devforge-validation
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
