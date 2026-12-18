@@ -58,7 +58,7 @@ export function commandsIn(markdown) {
       }
     }
   });
-  return commands;
+  return commands.filter((command, index) => commands.findIndex((item) => item.line === command.line && item.text === command.text && item.cwd === command.cwd) === index);
 }
 
 /** Local file links such as [guide](docs/setup.md), ignoring web links and code blocks. */
@@ -68,7 +68,7 @@ export function localLinks(markdown) {
   markdown.split('\n').forEach((line, i) => {
     if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; return; }
     if (inFence) return;
-    for (const m of line.replace(/`[^`]*`/g, '').matchAll(/!?\[[^\]]*\]\(\s*<?([^)\\s>]+)>?[^)]*\)/g)) {
+    for (const m of line.replace(/`[^`]*`/g, '').matchAll(/!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?[^)]*\)/g)) {
       const target = m[1].split(/[;?#]/)[0];
       if (!target || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue;
       links.push({ target, line: i + 1 });
