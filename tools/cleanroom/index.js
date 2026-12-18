@@ -102,13 +102,13 @@ function undeclaredDependencies(ctx, files, add) {
 async function run(ctx) {
   const local = { ...ctx, cloned: false, created: new Set() };
   const files = listFiles(ctx.root, { exclude: ctx.exclude });
-  const patterns = listOption(ctx.options, 'files', ['README.md', 'README.markdown', 'CONTRIBUTING.md', 'docs/setup.md', 'docs/install*.md']);
+  const patterns = listOption(ctx.options, 'files', ['README.md', 'README.markdown', 'README.rst', 'README.adoc', 'README.html', 'INSTALL*', 'CONTRIBUTING*', 'docs/**/*.md', 'docs/**/*.rst', 'docs/**/*.adoc', 'docs/**/*.html', 'docs/**/*.htm', 'docs/**/*.txt']);
   const lower = patterns.map((p) => p.toLowerCase());
   const docs = files.filter((f) => matchesAny(f.toLowerCase(), lower));
   const findings = [];
   const add = (level, rule, message, file, line) => findings.push({ level, rule, message, file, line });
   const notes = [
-    'Only fenced code blocks and local Markdown links are checked; instructions written as plain sentences are not.',
+    'Setup commands are detected in fenced and indented code, inline code, and recognised command phrases in prose, lists, HTML, reStructuredText and AsciiDoc.',
     'Dependency checking covers JavaScript and TypeScript. Python imports are not compared with requirements.',
   ];
   if (!docs.length) return { summary: 'No setup documents were found.', findings: [{ level: 'warning', rule: 'missing-readme', message: 'The project has no README.md, so new developers have no setup instructions.' }], notes };

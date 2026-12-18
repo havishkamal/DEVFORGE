@@ -1,0 +1,41 @@
+name: DevForge five-tool validation
+on:
+  push:
+    branches: [devforge-validation]
+    paths:
+      - 'scripts/validate-fixture.js'
+      - '.github/workflows/devforge-validation.yml'
+      - 'tools/**'
+      - 'shared/**'
+      - 'fixtures/**'
+      - 'tests/**'
+      - 'action.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: devforge-validation
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Run DevForge automated tests
+        run: npm test
+        env:
+          DEVFORGE_DOCKER_TEST: '1'
+      - name: Validate all five tools against the sample project
+        run: node scripts/validate-fixture.js
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: devforge-five-tool-validation
+          path: devforge-validation-report/
+          if-no-files-found: warn
+          retention-days: 14
