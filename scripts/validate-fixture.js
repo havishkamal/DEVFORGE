@@ -58,7 +58,7 @@ const firstVault = first.find((r) => r.id === 'failurevault');
 const fingerprint = firstVault?.data?.failures?.[0]?.fingerprint;
 if (!fingerprint) throw new Error('FailureVault did not identify the sample failure.');
 fs.mkdirSync(path.join(root, '.devforge'), { recursive: true });
-fs.writeFileSync(path.join(root, '.devforge/resolutions.yml'), `"${fingerprint}": "Validation confirmed: sample failure has a recorded fix."\\n`);
+fs.writeFileSync(path.join(root, '.devforge/resolutions.yml'), `"${fingerprint}": "Validation confirmed: sample failure has a recorded fix."\n`);
 
 const second = await run(910002);
 const byId = Object.fromEntries(second.map((r) => [r.id, r]));
@@ -81,8 +81,8 @@ const lines = ['# DevForge five-tool validation', '', '| Check | Result |', '|--
 const output = path.join(workspace, 'devforge-validation-report');
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
-fs.writeFileSync(path.join(output, 'validation-summary.md'), lines.join('\\n'));
+fs.writeFileSync(path.join(output, 'validation-summary.md'), lines.join('\n'));
 fs.cpSync(path.join(root, 'devforge-report'), path.join(output, 'tool-reports'), { recursive: true });
 if (fs.existsSync(summaryPath)) fs.copyFileSync(summaryPath, path.join(output, 'github-step-summary.md'));
-console.log(lines.join('\\n'));
+console.log(lines.join('\n'));
 if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
