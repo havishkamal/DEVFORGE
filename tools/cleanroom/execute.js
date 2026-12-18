@@ -32,7 +32,7 @@ export function shouldCopyToCleanRoom(source, root) {
 
 /** Only these exact command shapes may ever run. Returns null for everything else. */
 export function allowedCommand(text) {
-  const argv = text.split(/\\s+/);
+  const argv = text.split(/\s+/);
   if (!argv.every(insideArg)) return null; // rejects pipes, redirects, $(...), quotes and paths outside the project
   const [a, b, c, d] = argv;
   const n = argv.length;
@@ -58,7 +58,7 @@ export function dockerArgs({ image, argv }, workDir, cwd, name, user) {
 const defaultExec = (file, args, options) => new Promise((resolve) => {
   execFile(file, args, options, (error, stdout, stderr) => resolve({
     code: error ? (typeof error.code === 'number' ? error.code : 1) : 0,
-    timedOut: Boolean(error?.killed), output: `${stderr}\\n${stdout}`,
+    timedOut: Boolean(error?.killed), output: `${stderr}\n${stdout}`,
   }));
 });
 
@@ -88,7 +88,7 @@ export async function executeCommands(root, commands, { exec = defaultExec, time
         { env, timeout: timeoutSeconds * 1000, maxBuffer: 20 * 1024 * 1024, killSignal: 'SIGKILL' });
       if (r.timedOut) await exec('docker', ['rm', '-f', name], { env });
       results.push({ command: command.text, line: command.line, file: command.file, code: r.code, timedOut: r.timedOut,
-        tail: redact(r.output.trim().split('\\n').slice(-5).join(' / ')).slice(-600) });
+        tail: redact(r.output.trim().split('\n').slice(-5).join(' / ')).slice(-600) });
       if (r.code !== 0) break;
     }
   } finally {
