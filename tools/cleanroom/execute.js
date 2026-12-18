@@ -9,10 +9,10 @@ const insideArg = (a) => ARG.test(a) && !a.startsWith('/') && !a.split('/').incl
 
 const OMIT_DIRS = new Set([
   '.git', '.hg', '.svn', '.aws', '.azure', '.docker', '.gnupg', '.kube',
-  '.ssh', '.terraform', 'node_modules', '.venv', 'venv', 'devforge-report',
+  '.ssh', '.terraform', '.nuget', '.bundle', 'node_modules', '.venv', 'venv', 'devforge-report',
 ]);
 const OMIT_FILES = new Set([
-  '.npmrc', '.pypirc', '.netrc', '.git-credentials', '.gitconfig',
+  '.npmrc', '.pypirc', '.netrc', '.envrc', 'pip.conf', '.git-credentials', '.gitconfig',
   'credentials', 'credentials.json', 'id_rsa', 'id_ed25519',
 ]);
 const SECRET_EXTENSIONS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore']);
@@ -23,9 +23,10 @@ export function shouldCopyToCleanRoom(source, root) {
   if (!relative) return true;
   const parts = relative.split(path.sep);
   if (parts.some((part) => OMIT_DIRS.has(part.toLowerCase()))) return false;
+  if (parts.some((part, index) => index < parts.length - 1 && part.toLowerCase() === '.config' && ['gh', 'gcloud'].includes(parts[index + 1].toLowerCase()))) return false;
   const name = parts.at(-1).toLowerCase();
   if (name === '.env' || name.startsWith('.env.') || OMIT_FILES.has(name)) return false;
-  if (/^service[-_]account.*\.json$/i.test(name)) return false;
+  if (/^service[-_]account.*\.json$/i.test(name) || name.endsWith('.tfstate') || name.endsWith('.tfstate.backup')) return false;
   if (SECRET_EXTENSIONS.has(path.extname(name))) return false;
   try { if (fs.lstatSync(source).isSymbolicLink()) return false; } catch { return false; }
   return true;
