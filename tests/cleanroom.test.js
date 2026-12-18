@@ -65,6 +65,13 @@ test('CleanRoom copy excludes common credentials and local machine state', async
     '.ssh/id_ed25519': 'private-key',
     'nested/.npmrc': 'token=do-not-copy',
     'nested/service-account.json': '{"private_key":"do-not-copy"}',
+    '.envrc': 'export TOKEN=do-not-copy',
+    'pip.conf': '[global]\\nindex-url=https://user:do-not-copy@example.test/simple',
+    '.config/gh/hosts.yml': 'oauth_token: do-not-copy',
+    '.config/gcloud/application_default_credentials.json': '{"refresh_token":"do-not-copy"}',
+    '.nuget/NuGet/NuGet.Config': '<packageSourceCredentials>do-not-copy</packageSourceCredentials>',
+    '.bundle/config': 'BUNDLE_GEMS__EXAMPLE__COM=do-not-copy',
+    'terraform.tfstate': '{"secret":"do-not-copy"}',
   });
   let inspected = false;
   const exec = async (_file, args) => {
@@ -73,7 +80,9 @@ test('CleanRoom copy excludes common credentials and local machine state', async
     assert.equal(fs.existsSync(path.join(mount, 'README.md')), true);
     assert.equal(fs.existsSync(path.join(mount, 'src/app.js')), true);
     for (const secret of ['.env', '.env.production', '.npmrc', '.pypirc', '.netrc',
-      '.git-credentials', '.aws/credentials', '.ssh/id_ed25519', 'nested/.npmrc', 'nested/service-account.json']) {
+      '.git-credentials', '.aws/credentials', '.ssh/id_ed25519', 'nested/.npmrc', 'nested/service-account.json',
+      '.envrc', 'pip.conf', '.config/gh/hosts.yml', '.config/gcloud/application_default_credentials.json',
+      '.nuget/NuGet/NuGet.Config', '.bundle/config', 'terraform.tfstate']) {
       assert.equal(fs.existsSync(path.join(mount, secret)), false, secret);
     }
     inspected = true;
