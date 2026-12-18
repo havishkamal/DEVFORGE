@@ -86,3 +86,4 @@ fs.cpSync(path.join(root, 'devforge-report'), path.join(output, 'tool-reports'),
 if (fs.existsSync(summaryPath)) fs.copyFileSync(summaryPath, path.join(output, 'github-step-summary.md'));
 console.log(lines.join('\n'));
 if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+// Trigger validation after fixing the test script.
