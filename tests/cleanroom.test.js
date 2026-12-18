@@ -31,7 +31,7 @@ test('missing README, bad manifest, other package manager', async () => {
   assert.ok(rules(await tool.run(readme('npm test', { 'package.json': '{' }))).includes('invalid-manifest'));
   assert.ok(rules(await tool.run(readme('npm install', { 'package.json': '{}', 'yarn.lock': '' }))).includes('outdated-instruction'));
 });
-test('console blocks ignore program output and unknown languages are skipped', () => {
+test('finds explicit inline commands in setup sentences without treating filenames as commands', () => {\n  const found = commandsIn('Install dependencies by running `npm ci` before working.\\nSee `package.json` for details.\\nRun tests with `npm test`.');\n  assert.deepEqual(found.map((c) => c.text), ['npm ci', 'npm test']);\n  assert.deepEqual(found.map((c) => c.line), [1, 3]);\n});\n\ntest('console blocks ignore program output and unknown languages are skipped', () => {
   assert.deepEqual(commandsIn('```console\n$ npm test\nok 1\n```\n```js\nnpm()\n```').map((c) => c.text), ['npm test']);
 });
 test('only safe command shapes are executable', () => {
