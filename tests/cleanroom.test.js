@@ -1,27 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import tool from '../tools/cleanroom/index.js';
 import { commandsIn } from '../tools/cleanroom/parse.js';
 import { allowedCommand, dockerArgs, executeCommands } from '../tools/cleanroom/execute.js';
 import { context, sample, tempDir, rules } from './helpers.js';
 
-const readme = (body, files = {}) => context(tempDir({ 'README.md': '```bash\n' + body + '\n```\n', ...files }));
+const readme = (body, files = {}) => context(tempDir({ 'README.md': '\x60\x60\x60bash\\n' + body + '\\n\x60\x60\x60\\n', ...files }));
 
 test('finds the problems in the sample project', async () => {
   const result = await tool.run(context(sample()));
-  const text = result.findings.map((f) => f.message).join('\n');
+  const text = result.findings.map((f) => f.message).join('\\n');
   for (const expected of ['docs/api.md', 'npm ci', '.env.example', '"build" script', 'scripts/seed.py', 'chalk']) assert.ok(text.includes(expected), expected);
   assert.ok(!text.includes('docs/setup.md'));
 });
 test('a correct README produces no findings', async () => {
-  const result = await tool.run(readme('npm ci\nnpm test\ncd web && npm run dev', {
+  const result = await tool.run(readme('npm ci\\nnpm test\\ncd web && npm run dev', {
     'package.json': '{"scripts":{"test":"x"}}', 'package-lock.json': '{}', 'web/package.json': '{"scripts":{"dev":"x"}}' }));
   assert.deepEqual(result.findings, []);
 });
 test('commands after git clone and cd are still checked and run from the root', async () => {
   const calls = [];
   const execImpl = async (file, args) => { calls.push(args); return { code: 0, output: '' }; };
-  const ctx = readme('git clone https://github.com/a/shop.git\ncd shop\nnpm test\nnpm run nope', { 'package.json': '{"scripts":{"test":"x"}}' });
+  const ctx = readme('git clone https://github.com/a/shop.git\\ncd shop\\nnpm test\\nnpm run nope', { 'package.json': '{"scripts":{"test":"x"}}' });
   const result = await tool.run({ ...ctx, inputs: { 'cleanroom-execute': 'true' }, execImpl });
   assert.ok(rules(result).includes('missing-script'));
   assert.equal(calls[1][calls[1].indexOf('-w') + 1], '/work');
@@ -32,13 +34,13 @@ test('missing README, bad manifest, other package manager', async () => {
   assert.ok(rules(await tool.run(readme('npm install', { 'package.json': '{}', 'yarn.lock': '' }))).includes('outdated-instruction'));
 });
 test('finds explicit inline commands in setup sentences without treating filenames as commands', () => {
-  const found = commandsIn('Install dependencies by running `npm ci` before working.\nSee `package.json` for details.\nRun tests with `npm test`.');
+  const found = commandsIn('Install dependencies by running `npm ci` before working.\\nSee `package.json` for details.\\nRun tests with `npm test`.');
   assert.deepEqual(found.map((c) => c.text), ['npm ci', 'npm test']);
   assert.deepEqual(found.map((c) => c.line), [1, 3]);
 });
 
 test('console blocks ignore program output and unknown languages are skipped', () => {
-  assert.deepEqual(commandsIn('```console\n$ npm test\nok 1\n```\n```js\nnpm()\n```').map((c) => c.text), ['npm test']);
+  assert.deepEqual(commandsIn('\x60\x60\x60console\\n$ npm test\\nok 1\\n\x60\x60\x60\\n\x60\x60\x60js\\nnpm()\\n\x60\x60\x60').map((c) => c.text), ['npm test']);
 });
 test('only safe command shapes are executable', () => {
   for (const ok of ['npm ci', 'npm run build', 'pip install -r requirements.txt', 'python -m pytest']) assert.ok(allowedCommand(ok), ok);
@@ -47,7 +49,39 @@ test('only safe command shapes are executable', () => {
 test('container is restricted and receives no environment secrets', () => {
   const args = dockerArgs(allowedCommand('npm test'), '/tmp/w', '.', 'n', '1:1').join(' ');
   assert.match(args, /--cap-drop ALL --security-opt no-new-privileges/);
-  assert.doesNotMatch(args, /TOKEN|--privileged|docker\.sock/);
+  assert.doesNotMatch(args, /TOKEN|--privileged|docker\\.sock/);
+});
+test('CleanRoom copy excludes common credentials and local machine state', async () => {
+  const root = tempDir({
+    'README.md': 'npm test',
+    'src/app.js': 'export const ok = true;',
+    '.env': 'API_TOKEN=do-not-copy',
+    '.env.production': 'PASSWORD=do-not-copy',
+    '.npmrc': '//registry.example/:_authToken=do-not-copy',
+    '.pypirc': '[pypi]\\npassword=do-not-copy',
+    '.netrc': 'machine example login user password do-not-copy',
+    '.git-credentials': 'https://user:do-not-copy@example.test',
+    '.aws/credentials': 'aws_secret_access_key=do-not-copy',
+    '.ssh/id_ed25519': 'private-key',
+    'nested/.npmrc': 'token=do-not-copy',
+    'nested/service-account.json': '{"private_key":"do-not-copy"}',
+  });
+  let inspected = false;
+  const exec = async (_file, args) => {
+    if (args[0] === 'version') return { code: 0, output: '' };
+    const mount = args[args.indexOf('-v') + 1].split(':')[0];
+    assert.equal(fs.existsSync(path.join(mount, 'README.md')), true);
+    assert.equal(fs.existsSync(path.join(mount, 'src/app.js')), true);
+    for (const secret of ['.env', '.env.production', '.npmrc', '.pypirc', '.netrc',
+      '.git-credentials', '.aws/credentials', '.ssh/id_ed25519', 'nested/.npmrc', 'nested/service-account.json']) {
+      assert.equal(fs.existsSync(path.join(mount, secret)), false, secret);
+    }
+    inspected = true;
+    return { code: 0, output: '' };
+  };
+  const result = await executeCommands(root, [{ text: 'npm test', cwd: '.', spec: allowedCommand('npm test') }], { exec });
+  assert.equal(inspected, true);
+  assert.equal(result.results[0].code, 0);
 });
 test('nothing is executed without opt-in', async () => {
   let called = false;
@@ -57,14 +91,14 @@ test('nothing is executed without opt-in', async () => {
 test('opted-in execution reports failures and stops at the first one', async () => {
   const calls = [];
   const execImpl = async (file, args) => { calls.push(args); return { code: args[0] === 'version' ? 0 : 1, output: 'boom' }; };
-  const ctx = readme('npm install\nnpm test', { 'package.json': '{"scripts":{"test":"x"}}' });
+  const ctx = readme('npm install\\nnpm test', { 'package.json': '{"scripts":{"test":"x"}}' });
   const result = await tool.run({ ...ctx, inputs: { 'cleanroom-execute': 'true' }, execImpl });
   assert.equal(calls.length, 2);
   assert.ok(rules(result).includes('command-failed'));
 });
 test('without Docker nothing runs on the host', async () => {
   const calls = [];
-  const done = await executeCommands(tempDir(), [{ cwd: '.', spec: allowedCommand('npm test') }], { exec: async (f) => { calls.push(f); return { code: 1, output: '' }; } });
+  const done = await executeCommands(tempDir(), [{ text: 'npm test', cwd: '.', spec: allowedCommand('npm test') }], { exec: async (f) => { calls.push(f); return { code: 1, output: '' }; } });
   assert.match(done.skipped, /nothing was executed/);
   assert.deepEqual(calls, ['docker']);
 });
@@ -73,9 +107,8 @@ test('real Docker isolation', { skip: !process.env.DEVFORGE_DOCKER_TEST }, async
   process.env.SECRET_X = 'leak';
   const done = await executeCommands(root, [{ text: 'npm test', cwd: '.', spec: allowedCommand('npm test') }]);
   assert.equal(done.results[0].code, 0, done.results[0].tail);
-  assert.match(done.results[0].tail, /\/work/);
+  assert.match(done.results[0].tail, /\\/work/);
 });
-
 
 test('recognises common plain-language installation commands across ecosystems', () => {
   const text = [
@@ -91,7 +124,7 @@ test('recognises common plain-language installation commands across ecosystems',
     'Run dotnet test before submitting changes.',
     'Download Go modules with go mod download.',
     'Install dependencies using poetry install.',
-  ].join('\n');
+  ].join('\\n');
   const found = commandsIn(text).map((c) => c.text);
   for (const expected of [
     'npm ci', 'npm test', 'pnpm install --frozen-lockfile',
@@ -103,8 +136,8 @@ test('recognises common plain-language installation commands across ecosystems',
 
 test('recognises HTML, reStructuredText, AsciiDoc and indented command examples', () => {
   const html = '<html><body><p>Install dependencies using npm ci.</p><p>Run npm test.</p></body></html>';
-  const rst = 'Installation\n============\nRun pip install -r requirements.txt:\n\n    python -m pytest';
-  const adoc = '== Setup\n\n* Install dependencies with bundle install.\n\n[source,shell]\n----\ncargo build\n----';
+  const rst = 'Installation\\n============\\nRun pip install -r requirements.txt:\\n\\n    python -m pytest';
+  const adoc = '== Setup\\n\\n* Install dependencies with bundle install.\\n\\n[source,shell]\\n----\\ncargo build\\n----';
   const found = [...commandsIn(html), ...commandsIn(rst), ...commandsIn(adoc)].map((c) => c.text);
   for (const expected of ['npm ci', 'npm test', 'pip install -r requirements.txt', 'python -m pytest', 'bundle install', 'cargo build']) {
     assert.ok(found.includes(expected), expected);
