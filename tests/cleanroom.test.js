@@ -103,7 +103,8 @@ test('without Docker nothing runs on the host', async () => {
   assert.deepEqual(calls, ['docker']);
 });
 test('real Docker isolation', { skip: !process.env.DEVFORGE_DOCKER_TEST }, async () => {
-  const root = tempDir({ 'package.json': '{"scripts":{"test":"node -e \"if(process.env.SECRET_X)process.exit(1);console.log(process.cwd())\""}}' });
+  const script = 'if(process.env.SECRET_X)process.exit(1);console.log(process.cwd())';
+  const root = tempDir({ 'package.json': JSON.stringify({ scripts: { test: `node -e "${script}"` } }) });
   process.env.SECRET_X = 'leak';
   const done = await executeCommands(root, [{ text: 'npm test', cwd: '.', spec: allowedCommand('npm test') }]);
   assert.equal(done.results[0].code, 0, done.results[0].tail);
