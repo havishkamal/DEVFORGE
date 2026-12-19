@@ -106,17 +106,17 @@ Review recommendations before changing a project.
 | Tool | Main inputs | Important limits |
 |---|---|---|
 | FailureVault | GitHub Actions failed-job logs, or a supplied log file | Depends on accessible logs and recognisable error text; matches are hints, not proof |
-| CleanRoom | README and recognised setup documents/commands | Checks known command patterns and project files; cannot understand every instruction or shell |
+| CleanRoom | README and recognised setup documents/commands | Checks known command patterns and common project manifests across major ecosystems; it does not reconcile every ecosystem's dependency imports or understand every shell |
 | WorkflowWaste | YAML files in `.github/workflows/` | Rule-based checks; does not follow reusable workflows or composite actions |
-| ConfigGraph | Recognised environment, JSON/YAML, properties, INI and Compose settings | Does not read TOML, XML or code-defined configuration; dynamic references may be missed |
-| ChangeRadar | Git changes and JavaScript/TypeScript or Python imports | Does not trace every language, alias, dynamic import, database or network dependency |
+| ConfigGraph | Recognised environment, JSON/YAML, TOML, XML, properties, INI and Compose settings | Does not fully understand code-defined or dynamically generated configuration; dynamic references may be missed |
+| ChangeRadar | Git changes and static local dependencies in JavaScript/TypeScript, Python, Go, Java/Kotlin, C#, Rust modules, Ruby relative requires, PHP relative includes and C/C++ quoted headers | Pattern-based only; aliases, dynamic imports, reflection, macros, generated code, databases and network dependencies may be missed |
 
 Additional limits:
 
 - Designed for GitHub-hosted Ubuntu runners. Windows, macOS and self-hosted
   runners are not currently verified.
 - Files over 1 MB and symbolic links are skipped by repository file scanning.
-- ChangeRadar requires enough Git history to compare commits; use
+- ChangeRadar language support is static and convention-based; Unity/Unreal-specific project semantics and build pipelines are not analysed. ChangeRadar requires enough Git history to compare commits; use
   `actions/checkout` with `fetch-depth: 0` when needed.
 - Reports are estimates and should not replace code review, CI tests or security tools.
 
