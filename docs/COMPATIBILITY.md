@@ -16,11 +16,11 @@ DevForge is a GitHub Action that inspects repository files, Git changes, GitHub 
 | Ruby | `require_relative` | Passed |
 | PHP | Relative `require` / `include` paths using `__DIR__` | Passed |
 
-These checks use small representative projects and common source-layout conventions. They are not full compiler, language-server or framework analyses.
+These checks use small representative projects and common source-layout conventions. ChangeRadar only uses same-language test-name matching when it cannot find an import path; direct static import links can cross module boundaries. These are not full compiler, language-server or framework analyses.
 
 ## Other tools
 
-- **FailureVault:** analyses available GitHub Actions failure logs. Its usefulness depends on log access and recognisable error messages, not the application's programming language.
+- **FailureVault:** analyses available GitHub Actions failure logs. Common runtime error forms from Python, Java, Go, Rust, C/C++, .NET, Ruby and PHP are covered by regression tests. Its usefulness still depends on log access and recognisable error messages.
 - **CleanRoom:** recognises common setup instructions and checks common project manifests for JavaScript, Python, Go, Rust, Java, .NET, Ruby, PHP and CMake command patterns. It does not reconcile every ecosystem's imports against dependency manifests.
 - **WorkflowWaste:** analyses GitHub Actions YAML using predefined rules. It does not inspect the internals of every reusable workflow or composite action.
 - **ConfigGraph:** maps names from environment files, JSON/YAML, TOML configuration files, XML configuration files, properties, INI and Compose files. TOML/XML values are not returned. Build metadata such as `Cargo.toml` and `pyproject.toml` is not treated as application configuration.
