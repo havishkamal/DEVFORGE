@@ -10,7 +10,7 @@ export const isCompose = (f) => /(^|\/)(docker-)?compose[\w.-]*\.ya?ml$/.test(f)
 const isTomlConfig = (f) => /\.toml$/i.test(f) && /(^|\/)(config|configs|settings)\/|(^|\/)(pyproject|Cargo|config|settings|app)\.toml$/i.test(f);
 const isXmlConfig = (f) => /\.xml$/i.test(f) && /(^|\/)(config|configs|settings)\/|(^|\/)(app|web|settings|application-context)\.config|(^|\/)(appsettings|settings)\.xml$/i.test(f);
 export const isConfigFile = (f) => isEnvFile(f) || isStructured(f) || isProperties(f) || isCompose(f) || isTomlConfig(f) || isXmlConfig(f);
-export const CODE = /\.(m?[jt]sx?|cjs|py|go|java|kt|rb|rs|php|cs|sh|vue|svelte)$|(^|\/)Dockerfile$/;
+export const CODE = /\\.(m?[jt]sx?|cjs|py|go|java|kt|kts|rb|rs|php|cs|c|cc|cpp|cxx|h|hh|hpp|hxx|sh|vue|svelte)$|(^|\\/)Dockerfile$/;
 
 /** Setting names and where they are defined. Values are never returned. */
 export function definitions(file, text) {
