@@ -9,7 +9,7 @@ const execFileAsync = promisify(execFile);
 const MAX_ARCHIVE_ENTRIES = 30000;
 
 async function extractCheckedArchive(archive, root) {
-  const listing = await execFileAsync('tar', ['-tvzf', archive], { maxBuffer: 10 * 1024 * 1024, timeout: 30000 });
+  const listing = await execFileAsync('tar', ['--quoting-style=escape', '-tvzf', archive], { maxBuffer: 10 * 1024 * 1024, timeout: 30000 });
   const entries = listing.stdout.split('\n').filter(Boolean);
   if (!entries.length || entries.length > MAX_ARCHIVE_ENTRIES) throw new Error('Repository archive has an invalid number of entries.');
   let expandedBytes = 0;
