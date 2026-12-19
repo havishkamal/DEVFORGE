@@ -58,3 +58,24 @@ test('CODEOWNERS rules follow GitHub ordering', () => {
   assert.deepEqual(ownersOf(r, 'q/apps/z'), ['@c']);
   assert.deepEqual(ownersOf(r, 'build/logs/1'), ['@d']);
 });
+
+
+test('recognises local dependencies in Go, Java/Kotlin, C#, Rust, Ruby, PHP and C/C++', async () => {
+  const { importsOf, resolveImport } = await import('../shared/imports.js');
+  const cases = [
+    ['cmd/app/main.go', 'import "example.com/shop/pkg/cart"', 'pkg/cart/cart.go', new Set(['pkg/cart/cart.go'])],
+    ['src/main/java/com/shop/App.java', 'import com.shop.Cart;', 'src/main/java/com/shop/Cart.java', new Set(['src/main/java/com/shop/Cart.java'])],
+    ['src/main/kotlin/com/shop/App.kt', 'import com.shop.Cart', 'src/main/kotlin/com/shop/Cart.kt', new Set(['src/main/kotlin/com/shop/Cart.kt'])],
+    ['src/App.cs', 'using Shop.Models;', 'src/Shop/Models.cs', new Set(['src/Shop/Models.cs'])],
+    ['src/main.rs', 'mod cart;', 'src/cart.rs', new Set(['src/main.rs', 'src/cart.rs'])],
+    ['lib/order.rb', "require_relative './cart'", 'lib/cart.rb', new Set(['lib/cart.rb'])],
+    ['src/order.php', "require_once __DIR__ . '/cart.php';", 'src/cart.php', new Set(['src/cart.php'])],
+    ['src/main.cpp', '#include "cart.hpp"', 'src/cart.hpp', new Set(['src/cart.hpp'])],
+  ];
+  for (const [from, source, expected, files] of cases) {
+    const imports = importsOf(from, source);
+    assert.ok(imports.length, from + ' import not detected');
+    const resolved = imports.map((name) => resolveImport(from, name, files)).find(Boolean);
+    assert.equal(resolved, expected, from);
+  }
+});
