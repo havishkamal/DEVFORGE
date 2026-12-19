@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { runDevForge } from '../shared/runner.js';
 
 const execFileAsync = promisify(execFile);
@@ -31,7 +32,7 @@ async function extractCheckedArchive(archive, root) {
   await execFileAsync('tar', ['-xzf', archive, '--no-same-owner', '--no-same-permissions', '-C', root, '--strip-components=1'], { maxBuffer: 10 * 1024 * 1024, timeout: 60000 });
 }
 
-export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () => {} }) {
+export async function analyzeGitHubEvent({ eventName, payload, app, dataDirectory = process.env.DEVFORGE_DATA_DIR || path.join(process.cwd(), 'app', 'data'), onLog = () => {} }) {
   const installationId = payload.installation?.id;
   const repository = payload.repository?.full_name;
   const ref = eventName === 'push' ? payload.after : eventName === 'workflow_run' ? payload.workflow_run?.head_sha : eventName === 'pull_request' ? payload.pull_request?.merge_commit_sha : null;
@@ -47,6 +48,13 @@ export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () =
     await writeFile(archive, archiveBytes, { mode: 0o600 });
     await extractCheckedArchive(archive, workspace);
     await writeFile(eventPath, JSON.stringify(payload), { mode: 0o600 });
+    const vaultDirectory = path.join(dataDirectory, 'vaults', createHash('sha256').update(repository).digest('hex'));
+    const vaultFile = path.join(vaultDirectory, 'failure-history.json');
+    const workspaceVault = path.join(workspace, '.devforge', 'failure-history.json');
+    await mkdir(path.dirname(workspaceVault), { recursive: true });
+    await mkdir(vaultDirectory, { recursive: true, mode: 0o700 });
+    try { await writeFile(workspaceVault, await readFile(vaultFile), { mode: 0o600 }); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
     const env = {
       ...process.env,
       GITHUB_WORKSPACE: workspace,
@@ -58,8 +66,8 @@ export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () =
       GITHUB_RUN_ID: eventName === 'workflow_run' ? String(payload.workflow_run.id) : '',
       'INPUT_GITHUB-TOKEN': token,
       'INPUT_CLEANROOM-EXECUTE': 'false',
-      'INPUT_VAULT-STORAGE': 'branch',
-      'INPUT_VAULT-BRANCH': 'devforge-data',
+      'INPUT_VAULT-STORAGE': 'file',
+      'INPUT_VAULT-PATH': '.devforge/failure-history.json',
       'INPUT_FAIL-ON': 'none',
       'INPUT_REPORT-DIR': 'devforge-report',
       INPUT_CONFIG: '.devforge.yml',
@@ -72,6 +80,8 @@ export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () =
       mask: () => {},
     };
     const exitCode = await runDevForge({ env, log, fetchImpl: fetch });
+    try { await writeFile(vaultFile, await readFile(workspaceVault), { mode: 0o600 }); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
     let report = null;
     try { report = JSON.parse(await readFile(path.join(workspace, 'devforge-report', 'report.json'), 'utf8')); } catch {}
     const findings = (report?.results || []).flatMap((tool) => tool.findings || []);
