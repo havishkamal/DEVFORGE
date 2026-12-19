@@ -51,7 +51,8 @@ async function staticFile(res, pathname) {
   } catch { return false; }
 }
 function acceptedEvent(event, payload) {
-  if (event === 'push') return !payload.deleted && Boolean(payload.after && payload.repository?.full_name && payload.installation?.id);
+  if (event === 'push') return !payload.deleted && payload.ref !== 'refs/heads/devforge-data' && Boolean(payload.after && payload.repository?.full_name && payload.installation?.id);
+  if (event === 'pull_request') return ['opened', 'synchronize', 'reopened', 'ready_for_review'].includes(payload.action) && Boolean(payload.pull_request?.merge_commit_sha && payload.repository?.full_name && payload.installation?.id);
   if (event === 'workflow_run') {
     const run = payload.workflow_run;
     return payload.action === 'completed' && Boolean(run?.head_sha && payload.repository?.full_name && payload.installation?.id)
