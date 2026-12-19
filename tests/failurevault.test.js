@@ -100,5 +100,5 @@ test('recognises common failure signatures from several programming language run
   for (const example of examples) {
     assert.ok(errorLines(example).length > 0, example);
   }
-  assert.equal(signatureOf(errorLines(examples[0])).fingerprint, signatureOf(errorLines(examples[0])).fingerprint);
+  assert.ok(signatureOf(errorLines(examples[0])).fingerprint);
 });
