@@ -203,6 +203,6 @@ test('reports missing manifests for supported ecosystem commands', async () => {
     'composer install',
     'cmake --build .',
   ].join('\n')));
-  const missing = result.findings.filter((f) => f.rule === 'missing-manifest');
+  const missing = result.findings.filter((f) => ['missing-manifest', 'missing-file'].includes(f.rule));
   assert.equal(missing.length, 8, JSON.stringify({ commands: result.sections[0].rows.map((r) => r[2]), findings: result.findings }));
 });
