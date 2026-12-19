@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { listFiles, readText } from '../../shared/files.js';
-import { importsOf, resolveImport, isJs, isPy } from '../../shared/imports.js';
+import { importsOf, resolveImport, isJs, isPy, isSupportedSource } from '../../shared/imports.js';
 import { getChanges } from '../../shared/changes.js';
 import { numberOption } from '../../shared/config.js';
 import { matchesAny } from '../../shared/glob.js';
@@ -31,7 +31,7 @@ export function impactOf(changed, reverse, maxDepth) {
 async function run(ctx) {
   const maxDepth = numberOption(ctx.options, 'max-depth', 5, 1, 20);
   const notes = ['This is an estimate, not a guarantee. It can miss effects and can include files that are not really affected.',
-    'Dependencies are traced through JavaScript/TypeScript and Python imports only. Path aliases, dynamic imports, databases and network calls are not traced.'];
+    'Static local imports are traced for JavaScript/TypeScript, Python, Go, Java/Kotlin, C#, Rust modules, Ruby relative requires, PHP relative includes and C/C++ quoted headers. Dynamic imports, aliases, reflection, databases and network calls are not traced.'];
   const changes = await getChanges(ctx);
   if (changes === null) return { status: 'skipped', summary: 'Changed files could not be determined. Use actions/checkout with fetch-depth: 0.', findings: [], notes };
 
@@ -40,7 +40,7 @@ async function run(ctx) {
   const gone = changes.flatMap((c) => (c.status === 'D' ? [c.path] : c.status === 'R' ? [c.previous] : [])).filter(Boolean);
   const fileSet = new Set([...files, ...gone]);
   const reverse = new Map();
-  for (const file of files.filter((f) => isJs(f) || isPy(f)).slice(0, 5000)) {
+  for (const file of files.filter(isSupportedSource).slice(0, 5000)) {
     for (const name of importsOf(file, readText(ctx.root, file) ?? '')) {
       const target = resolveImport(file, name, fileSet);
       if (target && target !== file) reverse.set(target, (reverse.get(target) ?? new Set()).add(file));
@@ -64,7 +64,7 @@ async function run(ctx) {
   const findings = [];
   for (const f of changedPaths) {
     if (MANIFEST.test(f)) findings.push({ level: 'warning', rule: 'dependency-change', message: 'A dependency file changed. Any part of the project could be affected, so run all tests.', file: f });
-    else if ((isJs(f) || isPy(f)) && !isTest(f) && !gone.includes(f) && ![...tests].some(([, why]) => why.includes(f))) findings.push({ level: 'info', rule: 'no-related-test', message: 'No related test was found for this file.', file: f });
+    else if (isSupportedSource(f) && !isTest(f) && !gone.includes(f) && ![...tests].some(([, why]) => why.includes(f))) findings.push({ level: 'info', rule: 'no-related-test', message: 'No related test was found for this file.', file: f });
   }
   for (const f of gone) {
     const users = [...(reverse.get(f) ?? [])].filter((u) => !gone.includes(u));
