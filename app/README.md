@@ -21,7 +21,7 @@ Set these as deployment secrets/environment variables. Never commit private keys
 - `GITHUB_PRIVATE_KEY`: GitHub App private key in PEM format.
 - `GITHUB_WEBHOOK_SECRET`: webhook secret configured in the GitHub App settings.
 
-The App uses a short-lived JWT to mint installation access tokens. Tokens are cached in memory until close to expiry. Installation tokens are used to download the selected repository archive and call the existing engine.
+The App uses a short-lived JWT to mint installation access tokens. Tokens are cached in memory until close to expiry. Installation tokens are used to download the selected repository archive and call the existing engine. Repository contents are read-only; FailureVault history is persisted in the server's mounted data volume, separated by a one-way repository hash. Repository contents are read-only; FailureVault history is persisted in the server's mounted data volume, separated by a one-way repository hash.
 
 ## Webhook events
 
@@ -33,7 +33,7 @@ Webhook deliveries are HMAC-SHA256 verified and duplicate delivery IDs are ignor
 
 ## Engine integration
 
-The App calls `runDevForge` from `shared/runner.js`; it does not reimplement the tools. The repository is downloaded to a temporary workspace and removed after analysis. CleanRoom command execution is forcibly disabled in the App worker. FailureVault uses the dedicated `devforge-data` branch so its history can survive worker restarts; this requires Contents: write permission. Workflow log inspection requires Actions: read permission.
+The App calls `runDevForge` from `shared/runner.js`; it does not reimplement the tools. The repository is downloaded to a temporary workspace and removed after analysis. CleanRoom command execution is forcibly disabled in the App worker. FailureVault history is stored in the persistent App data volume in a separate hashed folder per repository; no repository write permission is needed. Workflow log inspection requires Actions: read permission.
 
 ## Deploy with Docker
 
