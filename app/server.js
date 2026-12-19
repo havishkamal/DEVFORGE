@@ -3,11 +3,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGitHubApp } from './github-app.js';
+import { analyzeGitHubEvent } from './engine.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, 'public');
 const PORT = Number(process.env.PORT || 3000);
 const MAX_BODY = 1_000_000;
+const app = createGitHubApp();
 const TOOL_CATALOG = [
   { id: 'failurevault', name: 'FailureVault', description: 'Remembers CI failures, fingerprints and past fixes.' },
   { id: 'cleanroom', name: 'CleanRoom', description: 'Checks whether README setup instructions match the project.' },
@@ -41,15 +44,25 @@ async function staticFile(res, pathname) {
   const name = routes[pathname];
   if (!name) return false;
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-  const file = path.join(PUBLIC, name);
   try {
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': types[path.extname(file)], 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    const body = await readFile(path.join(PUBLIC, name));
+    res.writeHead(200, { 'content-type': types[path.extname(name)], 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
     res.end(body); return true;
   } catch { return false; }
 }
-export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SECRET || '' } = {}) {
+function acceptedEvent(event, payload) {
+  if (event === 'push') return !payload.deleted && Boolean(payload.after && payload.repository?.full_name && payload.installation?.id);
+  if (event === 'workflow_run') {
+    const run = payload.workflow_run;
+    return payload.action === 'completed' && Boolean(run?.head_sha && payload.repository?.full_name && payload.installation?.id)
+      && (!run.head_repository?.full_name || run.head_repository.full_name === payload.repository.full_name);
+  }
+  return false;
+}
+export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SECRET || '', appClient = app } = {}) {
   const recentEvents = [];
+  const deliveries = new Set();
+  let queue = Promise.resolve();
   const server = createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('x-frame-options', 'DENY');
@@ -58,19 +71,41 @@ export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SEC
     try {
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/api/health') {
-        return json(res, 200, { status: 'ok', service: 'devforge-app-backend', version: '0.1.0', mode: 'foundation', engineExecution: 'not-connected', githubAppConfigured: Boolean(process.env.GITHUB_APP_ID && process.env.GITHUB_PRIVATE_KEY), webhookConfigured: Boolean(webhookSecret) });
+        return json(res, 200, { status: 'ok', service: 'devforge-app-backend', version: '0.2.0', mode: 'github-app', engineExecution: appClient.configured ? 'connected' : 'not-connected', githubAppConfigured: appClient.configured, webhookConfigured: Boolean(webhookSecret) });
       }
       if (req.method === 'GET' && url.pathname === '/api/tools') return json(res, 200, { tools: TOOL_CATALOG });
-      if (req.method === 'GET' && url.pathname === '/api/events') return json(res, 200, { events: recentEvents.slice(-20) });
+      if (req.method === 'GET' && url.pathname === '/api/events') {
+        return json(res, 200, { events: recentEvents.slice(-20).map(({ event, action, status, summary, counts, completedAt, receivedAt }) => ({ event, action, status, summary, counts, completedAt, receivedAt })) });
+      }
       if (req.method === 'POST' && url.pathname === '/api/webhooks/github') {
         const body = await readBody(req);
         if (!verifySignature(body, req.headers['x-hub-signature-256'], webhookSecret)) return json(res, 401, { error: 'Invalid webhook signature.' });
         let payload;
         try { payload = JSON.parse(body.toString('utf8')); } catch { return json(res, 400, { error: 'Webhook body must be valid JSON.' }); }
         const event = String(req.headers['x-github-event'] || 'unknown').slice(0, 80);
-        const item = { event, action: typeof payload.action === 'string' ? payload.action.slice(0, 80) : null, repository: typeof payload.repository?.full_name === 'string' ? payload.repository.full_name.slice(0, 200) : null, receivedAt: new Date().toISOString() };
+        const delivery = String(req.headers['x-github-delivery'] || '');
+        if (delivery && deliveries.has(delivery)) return json(res, 202, { accepted: true, duplicate: true });
+        if (delivery) { deliveries.add(delivery); if (deliveries.size > 5000) deliveries.clear(); }
+        const item = { event, action: typeof payload.action === 'string' ? payload.action.slice(0, 80) : null, status: 'received', receivedAt: new Date().toISOString() };
         recentEvents.push(item); if (recentEvents.length > 50) recentEvents.shift();
-        return json(res, 202, { accepted: true });
+        if (acceptedEvent(event, payload)) {
+          item.status = 'queued';
+          queue = queue.then(async () => {
+            item.status = 'running';
+            try {
+              const result = await analyzeGitHubEvent({ eventName: event, payload, app: appClient });
+              item.status = result.exitCode === 0 ? 'completed' : 'completed-with-findings';
+              item.summary = `${result.tools.length} tools ran: ${result.counts.errors} errors, ${result.counts.warnings} warnings.`;
+              item.counts = result.counts;
+              item.completedAt = result.completedAt;
+            } catch (error) {
+              item.status = 'failed';
+              item.summary = String(error.message || 'Analysis failed.').slice(0, 300);
+              item.completedAt = new Date().toISOString();
+            }
+          });
+        } else item.status = 'ignored';
+        return json(res, 202, { accepted: true, status: item.status });
       }
       if (req.method === 'GET' && await staticFile(res, url.pathname)) return;
       return json(res, 404, { error: 'Not found.' });
