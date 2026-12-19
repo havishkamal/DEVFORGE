@@ -8,7 +8,7 @@
   "public": true,
   "default_permissions": {
     "actions": "read",
-    "contents": "write",
+    "contents": "read",
     "metadata": "read",
     "pull_requests": "read"
   },
