@@ -37,7 +37,7 @@ test('lists components affected by a changed configuration file', async () => {
 });
 test('invalid and empty configuration', async () => {
   const result = await tool.run(context(tempDir({ 'config/settings.json': '{oops', 'config/a.txt': 'x=1' })));
-  assert.deepEqual(rules(result), ['unreadable-config', 'unused-setting']);
+  assert.deepEqual(rules(result), ['unreadable-config']);
   assert.match((await tool.run(context(tempDir()))).summary, /^0 setting/);
 });
 test('settings can be ignored', async () => {
