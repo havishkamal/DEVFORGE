@@ -166,3 +166,43 @@ test('setup document defaults include common Markdown, HTML, RST and AsciiDoc fi
   assert.ok(rows.some((r) => r[0] === 'docs/setup.adoc' && r[2] === 'bundle install'));
   assert.ok(rows.some((r) => r[0] === 'docs/install.html' && r[2] === 'npm ci'));
 });
+
+
+test('checks project manifests for Python, Go, Rust, Java, .NET, Ruby, PHP and CMake setup commands', async () => {
+  const body = [
+    'uv sync',
+    'go test ./...',
+    'cargo build',
+    'mvn test',
+    'dotnet test',
+    'bundle install',
+    'composer install',
+    'cmake --build .',
+  ].join('\\n');
+  const result = await tool.run(readme(body, {
+    'pyproject.toml': '[project]\\nname = "sample"\\n',
+    'go.mod': 'module example.test/sample\\n',
+    'Cargo.toml': '[package]\\nname = "sample"\\n',
+    'pom.xml': '<project/>',
+    'Demo.csproj': '<Project/>',
+    'Gemfile': 'source "https://rubygems.org"\\n',
+    'composer.json': '{}',
+    'CMakeLists.txt': 'cmake_minimum_required(VERSION 3.20)\\n',
+  }));
+  assert.deepEqual(result.findings, []);
+});
+
+test('reports missing manifests for supported ecosystem commands', async () => {
+  const result = await tool.run(readme([
+    'uv sync',
+    'go test ./...',
+    'cargo build',
+    'mvn test',
+    'dotnet test',
+    'bundle install',
+    'composer install',
+    'cmake --build .',
+  ].join('\\n')));
+  const missing = result.findings.filter((f) => f.rule === 'missing-manifest');
+  assert.equal(missing.length, 8);
+});
