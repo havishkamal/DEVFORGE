@@ -66,7 +66,7 @@ test('CleanRoom copy excludes common credentials and local machine state', async
     'nested/.npmrc': 'token=do-not-copy',
     'nested/service-account.json': '{"private_key":"do-not-copy"}',
     '.envrc': 'export TOKEN=do-not-copy',
-    'pip.conf': '[global]\\nindex-url=https://user:do-not-copy@example.test/simple',
+    'pip.conf': '[global]\nindex-url=https://user:do-not-copy@example.test/simple',
     '.config/gh/hosts.yml': 'oauth_token: do-not-copy',
     '.config/gcloud/application_default_credentials.json': '{"refresh_token":"do-not-copy"}',
     '.nuget/NuGet/NuGet.Config': '<packageSourceCredentials>do-not-copy</packageSourceCredentials>',
@@ -178,16 +178,16 @@ test('checks project manifests for Python, Go, Rust, Java, .NET, Ruby, PHP and C
     'bundle install',
     'composer install',
     'cmake --build .',
-  ].join('\\n');
+  ].join('\n');
   const result = await tool.run(readme(body, {
-    'pyproject.toml': '[project]\\nname = "sample"\\n',
-    'go.mod': 'module example.test/sample\\n',
-    'Cargo.toml': '[package]\\nname = "sample"\\n',
+    'pyproject.toml': '[project]\nname = "sample"\n',
+    'go.mod': 'module example.test/sample\n',
+    'Cargo.toml': '[package]\nname = "sample"\n',
     'pom.xml': '<project/>',
     'Demo.csproj': '<Project/>',
-    'Gemfile': 'source "https://rubygems.org"\\n',
+    'Gemfile': 'source "https://rubygems.org"\n',
     'composer.json': '{}',
-    'CMakeLists.txt': 'cmake_minimum_required(VERSION 3.20)\\n',
+    'CMakeLists.txt': 'cmake_minimum_required(VERSION 3.20)\n',
   }));
   assert.deepEqual(result.findings, []);
 });
@@ -202,7 +202,7 @@ test('reports missing manifests for supported ecosystem commands', async () => {
     'bundle install',
     'composer install',
     'cmake --build .',
-  ].join('\\n')));
+  ].join('\n')));
   const missing = result.findings.filter((f) => f.rule === 'missing-manifest');
   assert.equal(missing.length, 8);
 });
