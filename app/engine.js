@@ -4,7 +4,6 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { runDevForge } from '../shared/runner.js';
-import { createGitHub } from '../shared/github.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_ARCHIVE_ENTRIES = 30000;
@@ -47,12 +46,12 @@ export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () =
       GITHUB_SHA: ref,
       GITHUB_REF: eventName === 'push' ? (payload.ref || '') : (payload.workflow_run?.head_branch ? `refs/heads/${payload.workflow_run.head_branch}` : ''),
       GITHUB_RUN_ID: eventName === 'workflow_run' ? String(payload.workflow_run.id) : '',
-      INPUT_GITHUB_TOKEN: token,
-      INPUT_CLEANROOM_EXECUTE: 'false',
-      INPUT_VAULT_STORAGE: 'branch',
-      INPUT_VAULT_BRANCH: 'devforge-data',
-      INPUT_FAIL_ON: 'none',
-      INPUT_REPORT_DIR: 'devforge-report',
+      'INPUT_GITHUB-TOKEN': token,
+      'INPUT_CLEANROOM-EXECUTE': 'false',
+      'INPUT_VAULT-STORAGE': 'branch',
+      'INPUT_VAULT-BRANCH': 'devforge-data',
+      'INPUT_FAIL-ON': 'none',
+      'INPUT_REPORT-DIR': 'devforge-report',
       INPUT_CONFIG: '.devforge.yml',
     };
     const log = {
@@ -62,7 +61,6 @@ export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () =
       notice: (message) => onLog({ level: 'info', message: String(message).slice(0, 500) }),
       mask: () => {},
     };
-    const github = createGitHub({ token, repository });
     const exitCode = await runDevForge({ env, log, fetchImpl: fetch });
     let report = null;
     try { report = JSON.parse(await readFile(path.join(workspace, 'devforge-report', 'report.json'), 'utf8')); } catch {}
