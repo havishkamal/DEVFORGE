@@ -135,3 +135,6 @@ See [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md),
 ## Licence
 
 MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+
+See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the detailed compatibility matrix and known gaps.
