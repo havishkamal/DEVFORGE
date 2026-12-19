@@ -26,7 +26,7 @@ function createdBy(words) {
 }
 
 /** Static checks: does what the instructions mention actually exist? */
-function checkCommand(ctx, command, add) {
+function filesInDirectory(ctx, cwd) {\n  const prefix = cwd === '.' ? '' : cwd.replace(/\\/$/, '') + '/';\n  return listFiles(ctx.root).filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes('/')).map((f) => f.slice(prefix.length));\n}\n\nfunction checkCommand(ctx, command, add) {
   const { root } = ctx;
   const words = command.text.replace(/^(sudo\s+|([A-Z_]+=\S*\s+))+/, '').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, ''));
   const [tool, a, b] = words;
@@ -72,6 +72,27 @@ function checkCommand(ctx, command, add) {
     if (!words.includes('-f') && !['compose.yaml', 'compose.yml', 'docker-compose.yml', 'docker-compose.yaml'].some(has)) add('error', 'missing-file', `"${command.text}" needs a compose file.`);
   } else if (tool === 'docker' && a === 'build') {
     if (words.at(-1) === '.' && !words.includes('-f') && !has('Dockerfile')) add('error', 'missing-file', `"${command.text}" needs a Dockerfile.`);
+  } else if (/^pip3?$/.test(tool) && a === 'install') {
+    const r = words.indexOf('-r');
+    if (r > 0) need(words[r + 1], 'the requirements file');
+    if (words.includes('.') && !has('pyproject.toml') && !has('setup.py')) add('error', 'missing-manifest', `"${command.text}" needs pyproject.toml or setup.py.`);
+  } else if (['uv', 'poetry', 'pipenv', 'conda'].includes(tool)) {
+    const manifests = ['pyproject.toml', 'requirements.txt', 'Pipfile', 'environment.yml', 'environment.yaml', 'setup.py'];
+    if (!manifests.some(has) && !['init', 'new'].includes(a)) add('error', 'missing-manifest', `"${command.text}" needs a Python project manifest (pyproject.toml, requirements.txt, Pipfile or environment.yml).`);
+  } else if (['mvn', './mvnw'].includes(tool)) {
+    if (!has('pom.xml')) add('error', 'missing-manifest', `"${command.text}" needs pom.xml.`);
+    if (tool === './mvnw') need('./mvnw', 'the Maven wrapper');
+  } else if (['gradle', './gradlew'].includes(tool)) {
+    if (!['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'].some(has)) add('error', 'missing-manifest', `"${command.text}" needs build.gradle(.kts) or settings.gradle(.kts).`);
+    if (tool === './gradlew') need('./gradlew', 'the Gradle wrapper');
+  } else if (tool === 'dotnet' && ['restore', 'build', 'test', 'run', 'publish'].includes(a)) {
+    if (!filesInDirectory(ctx, command.cwd).some((f) => /\\.(sln|csproj|fsproj|vbproj)$/.test(f))) add('error', 'missing-manifest', `"${command.text}" needs a .sln, .csproj, .fsproj or .vbproj file.`);
+  } else if (tool === 'bundle') {
+    if (!has('Gemfile')) add('error', 'missing-manifest', `"${command.text}" needs a Gemfile.`);
+  } else if (tool === 'composer') {
+    if (!has('composer.json')) add('error', 'missing-manifest', `"${command.text}" needs composer.json.`);
+  } else if (tool === 'cmake') {
+    if (!has('CMakeLists.txt')) add('error', 'missing-manifest', `"${command.text}" needs CMakeLists.txt.`);
   } else if (tool === 'go') need('go.mod', 'the module file');
   else if (tool === 'cargo' && !['install', 'new', 'init'].includes(a)) need('Cargo.toml', 'the manifest');
 }
@@ -109,7 +130,7 @@ async function run(ctx) {
   const add = (level, rule, message, file, line) => findings.push({ level, rule, message, file, line });
   const notes = [
     'Setup commands are detected in fenced and indented code, inline code, and recognised command phrases in prose, lists, HTML, reStructuredText and AsciiDoc.',
-    'Dependency checking covers JavaScript and TypeScript. Python imports are not compared with requirements.',
+    'Manifest checks cover common JavaScript, Python, Go, Rust, Java, Kotlin, .NET, Ruby, PHP and CMake command patterns. Full dependency/import reconciliation is not implemented for every ecosystem.',
   ];
   if (!docs.length) return { summary: 'No setup documents were found.', findings: [{ level: 'warning', rule: 'missing-readme', message: 'The project has no README.md, so new developers have no setup instructions.' }], notes };
 
