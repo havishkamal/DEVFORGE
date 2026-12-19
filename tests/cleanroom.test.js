@@ -204,5 +204,5 @@ test('reports missing manifests for supported ecosystem commands', async () => {
     'cmake --build .',
   ].join('\n')));
   const missing = result.findings.filter((f) => f.rule === 'missing-manifest');
-  assert.equal(missing.length, 8);
+  assert.equal(missing.length, 8, JSON.stringify({ commands: result.sections[0].rows.map((r) => r[2]), findings: result.findings }));
 });
