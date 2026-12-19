@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { createAppServer } from '../app/server.js';
 
 async function withServer(options, fn) {
-  const server = createAppServer(options);
+  const dataDirectory = await mkdtemp(path.join(os.tmpdir(), 'devforge-app-test-'));
+  const server = createAppServer({ ...options, dataDirectory });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   try { await fn(`http://127.0.0.1:${address.port}`); }
-  finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+  finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); await rm(dataDirectory, { recursive: true, force: true }); }
 }
 
 test('health and tools endpoints expose foundation status and exactly five tools', async () => {
