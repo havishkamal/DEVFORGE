@@ -1,7 +1,7 @@
 {
   "name": "devforge",
   "version": "1.0.0",
-  "description": "Five independent developer tools in one GitHub Action",
+  "description": "Five developer tools in one GitHub Action and GitHub App",
   "type": "module",
   "private": true,
   "license": "MIT",
