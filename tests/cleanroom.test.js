@@ -72,6 +72,8 @@ test('CleanRoom copy excludes common credentials and local machine state', async
     '.nuget/NuGet/NuGet.Config': '<packageSourceCredentials>do-not-copy</packageSourceCredentials>',
     '.bundle/config': 'BUNDLE_GEMS__EXAMPLE__COM=do-not-copy',
     'terraform.tfstate': '{"secret":"do-not-copy"}',
+    '.devforge/failure-history.json': '{"failures":[{"message":"private CI details"}]}',
+    '.devforge/resolutions.yml': 'private: internal resolution note',
   });
   let inspected = false;
   const exec = async (_file, args) => {
@@ -82,7 +84,8 @@ test('CleanRoom copy excludes common credentials and local machine state', async
     for (const secret of ['.env', '.env.production', '.npmrc', '.pypirc', '.netrc',
       '.git-credentials', '.aws/credentials', '.ssh/id_ed25519', 'nested/.npmrc', 'nested/service-account.json',
       '.envrc', 'pip.conf', '.config/gh/hosts.yml', '.config/gcloud/application_default_credentials.json',
-      '.nuget/NuGet/NuGet.Config', '.bundle/config', 'terraform.tfstate']) {
+      '.nuget/NuGet/NuGet.Config', '.bundle/config', 'terraform.tfstate',
+      '.devforge/failure-history.json', '.devforge/resolutions.yml']) {
       assert.equal(fs.existsSync(path.join(mount, secret)), false, secret);
     }
     inspected = true;
