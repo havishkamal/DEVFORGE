@@ -10,6 +10,19 @@ const posix = path.posix;
 export const isTest = (f) => /(^|\/)(tests?|__tests__|spec)\/.*\.(m?[jt]sx?|cjs|py|go|java|kt|cs|rs|rb|php|c|cc|cpp|h|hpp)$|\.(test|spec)\.[mc]?[jt]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go|rs|rb|php|c|cc|cpp|cs|java|kt)$|(?:Test|Tests)\.(java|kt|cs)$/.test(f);
 const MANIFEST = /(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|requirements[\w-]*\.txt|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|[^/]+\.csproj|[^/]+\.fsproj|[^/]+\.vbproj|CMakeLists\.txt|composer\.json|Gemfile)$/i;
 const stem = (f) => posix.basename(f).replace(/\.[^.]+$/, '').replace(/^test_|_test$|\.(test|spec)$/g, '');
+export const languageGroup = (f) => {
+  const e = posix.extname(f).toLowerCase();
+  if (['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'].includes(e)) return 'javascript';
+  if (e === '.py') return 'python';
+  if (e === '.go') return 'go';
+  if (['.java', '.kt', '.kts'].includes(e)) return 'jvm';
+  if (e === '.cs') return 'dotnet';
+  if (e === '.rs') return 'rust';
+  if (e === '.rb') return 'ruby';
+  if (e === '.php') return 'php';
+  if (['.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx'].includes(e)) return 'cpp';
+  return null;
+};
 
 /** Follows "who imports this file" links outwards, remembering the path for the explanation. */
 export function impactOf(changed, reverse, maxDepth) {
@@ -54,7 +67,7 @@ async function run(ctx) {
   for (const [file, chain] of affected) if (isTest(file)) tests.set(file, `imports it: ${chain.join(' ← ')}`);
   for (const changed of changedPaths) {
     if (isTest(changed) && fileSet.has(changed) && !gone.includes(changed)) tests.set(changed, 'the test itself changed');
-    for (const t of files) if (isTest(t) && !tests.has(t) && stem(t) === stem(changed) && stem(t) !== 'index') tests.set(t, `name matches ${changed}`);
+    for (const t of files) if (isTest(t) && !tests.has(t) && languageGroup(t) && languageGroup(t) === languageGroup(changed) && stem(t) === stem(changed) && stem(t) !== 'index') tests.set(t, `name matches ${changed}`);
   }
 
   const ownerFile = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'].find((f) => files.includes(f) || readText(ctx.root, f) !== null);
