@@ -15,7 +15,7 @@ async function extractCheckedArchive(archive, root) {
   let expandedBytes = 0;
   for (const line of entries) {
     const name = line.slice(0, 10);
-    const match = line.match(/^(.{10})\\s+\\S+\\s+(\\d+)\\s+\\S+\\s+\\S+\\s+(.*)$/);
+    const match = line.match(/^(.{10})\s+\S+\s+(\d+)\s+\S+\s+\S+\s+(.*)$/);
     if (!match || name.startsWith('l') || name.startsWith('h')) throw new Error('Repository archive contains an unsupported link or malformed entry.');
     const size = Number(match[2]);
     expandedBytes += size;
@@ -23,7 +23,7 @@ async function extractCheckedArchive(archive, root) {
       throw new Error('Repository archive exceeds the expanded-size safety limit.');
     }
     const rawName = match[3];
-    const normalized = rawName.replace(/\\\\/g, '/');
+    const normalized = rawName.replace(/\\/g, '/');
     if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.split('/').includes('..')) {
       throw new Error('Repository archive contains an unsafe path.');
     }
