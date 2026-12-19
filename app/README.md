@@ -1,38 +1,60 @@
-# DevForge GitHub App foundation
+# DevForge GitHub App
 
-This directory contains the first server-backed GUI foundation for DevForge.
+This directory contains the GUI, backend, GitHub App authentication helper and the adapter that invokes the existing five-tool engine.
 
-## Run locally
+## Local run
 
-Requires Node.js 22 or newer.
+Requires Node.js 24 and a system `tar` executable.
 
 ```sh
-node app/server.js
+npm run start:app
 ```
 
 Open `http://localhost:3000`.
 
-Optional environment variables:
+## Required server configuration
 
-- `PORT`: HTTP port (default: 3000)
-- `GITHUB_WEBHOOK_SECRET`: webhook secret used to verify GitHub's `X-Hub-Signature-256`
-- `GITHUB_APP_ID` and `GITHUB_PRIVATE_KEY`: presence is shown in the status panel only; App authentication is not implemented in this foundation.
+Set these as deployment secrets/environment variables. Never commit private keys or webhook secrets.
 
-## API
+- `PORT`: HTTP port (default 3000).
+- `GITHUB_APP_ID`: numeric GitHub App ID.
+- `GITHUB_PRIVATE_KEY`: GitHub App private key in PEM format.
+- `GITHUB_WEBHOOK_SECRET`: webhook secret configured in the GitHub App settings.
 
-- `GET /api/health`: backend and configuration readiness.
-- `GET /api/tools`: the five DevForge tool descriptions.
-- `GET /api/events`: recent verified webhook event metadata (in-memory only).
-- `POST /api/webhooks/github`: validates the webhook HMAC before accepting an event.
+The App uses a short-lived JWT to mint installation access tokens. Tokens are cached in memory until close to expiry. Installation tokens are used to download the selected repository archive and call the existing engine.
 
-## Security and current limits
+## Webhook events
 
-- Webhook signatures are verified with HMAC-SHA256 and constant-time comparison.
-- Request bodies are capped at 1 MB.
-- Security response headers and a restrictive content-security policy are applied.
-- The browser receives no credentials or private keys.
-- Event history is in-memory and is lost when the server restarts.
-- This is not yet a production GitHub App: installation authentication, durable tenant-scoped storage, repository access, isolated analysis workers, billing, and end-to-end engine execution are not implemented.
-- CleanRoom can execute repository-provided commands in its Action environment. It must not be exposed through this web server until an isolated, resource-limited worker boundary is designed and tested.
+- `push`: analyzes the pushed commit.
+- `workflow_run` with action `completed`: analyzes the workflow's commit and lets FailureVault inspect the completed run's failed jobs/logs.
 
-The existing GitHub Action and its five tool implementations remain unchanged.
+Webhook deliveries are HMAC-SHA256 verified and duplicate delivery IDs are ignored. Unsupported events are acknowledged and ignored.
+
+## Engine integration
+
+The App calls `runDevForge` from `shared/runner.js`; it does not reimplement the tools. The repository is downloaded to a temporary workspace and removed after analysis. CleanRoom command execution is forcibly disabled in the App worker. FailureVault uses the dedicated `devforge-data` branch so its history can survive worker restarts; this requires Contents: write permission. Workflow log inspection requires Actions: read permission.
+
+## Deploy with Docker
+
+Build:
+
+```sh
+docker build -f Dockerfile.app -t devforge-app .
+```
+
+Run with secrets injected by your hosting provider:
+
+```sh
+docker run --rm -p 3000:3000 --env GITHUB_APP_ID --env GITHUB_PRIVATE_KEY --env GITHUB_WEBHOOK_SECRET devforge-app
+```
+
+Do not expose the service publicly until a persistent session/database layer, user authentication, per-installation authorization, rate limiting, resource quotas, observability and production deployment protections have been added and tested.
+
+## Current limitations
+
+- The dashboard is a status/operations view, not yet a user-authenticated multi-tenant workspace.
+- Event and run history shown in the dashboard is in-memory and resets when the service restarts. FailureVault history itself is stored separately in the repository's `devforge-data` branch.
+- Repository archive analysis is currently limited to 50 MB compressed and 30,000 archive entries. A hardened worker with disk, CPU, memory and time quotas is required before processing arbitrary public installations at scale.
+- No check runs or pull-request comments are written back yet.
+- Billing, paid plans, subscriptions and Marketplace listing are not implemented.
+- The App must be registered, configured with a real HTTPS webhook URL, installed on test repositories, and tested end-to-end before production use.
