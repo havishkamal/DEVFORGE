@@ -34,7 +34,7 @@ async function extractCheckedArchive(archive, root) {
 export async function analyzeGitHubEvent({ eventName, payload, app, onLog = () => {} }) {
   const installationId = payload.installation?.id;
   const repository = payload.repository?.full_name;
-  const ref = eventName === 'push' ? payload.after : eventName === 'workflow_run' ? payload.workflow_run?.head_sha : null;
+  const ref = eventName === 'push' ? payload.after : eventName === 'workflow_run' ? payload.workflow_run?.head_sha : eventName === 'pull_request' ? payload.pull_request?.merge_commit_sha : null;
   if (!installationId || !repository || !ref || /^0+$/.test(ref)) throw new Error('This GitHub event does not contain an installed repository and commit to analyze.');
   const token = await app.installationToken(installationId);
   const archiveBytes = await app.downloadRepository({ repository, ref, token });
