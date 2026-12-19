@@ -11,21 +11,21 @@ function renderTools(tools) {
     top.append(icon, number);
     const title = document.createElement('h3'); title.textContent = tool.name;
     const desc = document.createElement('p'); desc.textContent = tool.description;
-    const state = document.createElement('span'); state.className = 'tool-state'; state.textContent = 'Engine connection pending';
+    const state = document.createElement('span'); state.className = 'tool-state'; state.textContent = 'Available to engine';
     card.append(top, title, desc, state); return card;
   }));
 }
 function renderEvents(events) {
   const root = document.querySelector('#events');
-  if (!events.length) { root.innerHTML = '<p class="muted">No GitHub events received yet. Configure a GitHub App webhook to see activity here.</p>'; return; }
+  if (!events.length) { root.innerHTML = '<p class="muted">No supported GitHub events received yet. Install and configure the DevForge GitHub App to begin.</p>'; return; }
   root.replaceChildren(...events.slice().reverse().map(event => {
     const row = document.createElement('div'); row.className = 'event-row';
     const dot = document.createElement('span'); dot.className = 'event-dot';
     const details = document.createElement('div'); details.className = 'event-details';
     const name = document.createElement('b'); name.textContent = event.event + (event.action ? ` · ${event.action}` : '');
-    const repo = document.createElement('small'); repo.textContent = event.repository || 'Repository not provided';
-    details.append(name, repo);
-    const time = document.createElement('time'); time.textContent = new Date(event.receivedAt).toLocaleTimeString();
+    const summary = document.createElement('small'); summary.textContent = event.summary || `Status: ${event.status}`;
+    details.append(name, summary);
+    const time = document.createElement('time'); time.textContent = new Date(event.completedAt || event.receivedAt).toLocaleTimeString();
     row.append(dot, details, time); return row;
   }));
 }
@@ -37,7 +37,7 @@ async function refresh() {
     document.querySelector('#backend-status').textContent = 'Online';
     document.querySelector('#github-status').textContent = health.githubAppConfigured ? 'Credentials detected' : 'Not configured';
     document.querySelector('#webhook-status').textContent = health.webhookConfigured ? 'Secret configured' : 'Not configured';
-    document.querySelector('#engine-status').textContent = health.engineExecution === 'connected' ? 'Connected' : 'Not connected';
+    document.querySelector('#engine-status').textContent = health.engineExecution === 'connected' ? 'Connected' : 'Not configured';
   } catch {
     document.querySelector('#health-label').textContent = 'Offline';
     document.querySelector('#backend-status').textContent = 'Unavailable';
