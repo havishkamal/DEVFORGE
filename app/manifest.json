@@ -1,0 +1,19 @@
+{
+  "name": "DevForge",
+  "url": "https://YOUR-APP-DOMAIN.example",
+  "hook_attributes": {
+    "url": "https://YOUR-APP-DOMAIN.example/api/webhooks/github",
+    "active": true
+  },
+  "redirect_url": "https://YOUR-APP-DOMAIN.example/auth/callback",
+  "public": true,
+  "default_permissions": {
+    "actions": "read",
+    "contents": "write",
+    "metadata": "read"
+  },
+  "default_events": [
+    "push",
+    "workflow_run"
+  ]
+}
