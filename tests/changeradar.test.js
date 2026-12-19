@@ -97,3 +97,12 @@ test('recognises common test-file naming conventions across ecosystems', async (
     'tests/cart.test.cpp',
   ]) assert.equal(isTest(file), true, file);
 });
+
+
+test('does not match a test name across unrelated programming languages', async () => {
+  const { languageGroup } = await import('../tools/changeradar/index.js');
+  assert.equal(languageGroup('include/cart.hpp'), 'cpp');
+  assert.equal(languageGroup('pytests/test_cart.py'), 'python');
+  assert.notEqual(languageGroup('include/cart.hpp'), languageGroup('pytests/test_cart.py'));
+  assert.equal(languageGroup('src/cart.js'), languageGroup('tests/cart.test.js'));
+});
