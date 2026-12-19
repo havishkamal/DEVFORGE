@@ -108,7 +108,7 @@ export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SEC
             item.status = 'running';
             persistEvents();
             try {
-              const result = await analyzeGitHubEvent({ eventName: event, payload, app: appClient });
+              const result = await analyzeGitHubEvent({ eventName: event, payload, app: appClient, dataDirectory });
               item.status = result.exitCode === 0 ? 'completed' : 'completed-with-findings';
               item.summary = `${result.tools.length} tools ran: ${result.counts.errors} errors, ${result.counts.warnings} warnings.`;
               item.counts = result.counts;
