@@ -8,7 +8,7 @@ COPY shared ./shared
 COPY tools ./tools
 COPY app ./app
 RUN useradd --system --uid 10001 --create-home devforge \
-  && mkdir -p /srv/devforge/tmp \
+  && mkdir -p /srv/devforge/tmp /srv/devforge/data \
   && chown -R devforge:devforge /srv/devforge
 USER devforge
 VOLUME ["/srv/devforge/data"]
