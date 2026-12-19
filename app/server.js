@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createGitHubApp } from './github-app.js';
@@ -60,9 +61,19 @@ function acceptedEvent(event, payload) {
   }
   return false;
 }
-export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SECRET || '', appClient = app } = {}) {
-  const recentEvents = [];
-  const deliveries = new Set();
+export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SECRET || '', appClient = app, dataDirectory = process.env.DEVFORGE_DATA_DIR || path.join(HERE, 'data') } = {}) {
+  mkdirSync(dataDirectory, { recursive: true });
+  const eventFile = path.join(dataDirectory, 'events.json');
+  let recentEvents = [];
+  try { const stored = JSON.parse(readFileSync(eventFile, 'utf8')); if (Array.isArray(stored)) recentEvents = stored.slice(-50); } catch {}
+  for (const item of recentEvents) if (item.delivery) item.status = ['queued', 'running'].includes(item.status) ? 'interrupted' : item.status;
+  const deliveries = new Set(recentEvents.map((item) => item.delivery).filter(Boolean));
+  const persistEvents = () => {
+    const safe = recentEvents.slice(-50).map(({ event, action, status, summary, counts, completedAt, receivedAt, delivery }) => ({ event, action, status, summary, counts, completedAt, receivedAt, delivery }));
+    const temporary = eventFile + '.tmp';
+    writeFileSync(temporary, JSON.stringify(safe), { mode: 0o600 });
+    renameSync(temporary, eventFile);
+  };
   let queue = Promise.resolve();
   const server = createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff');
@@ -87,25 +98,30 @@ export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SEC
         const delivery = String(req.headers['x-github-delivery'] || '');
         if (delivery && deliveries.has(delivery)) return json(res, 202, { accepted: true, duplicate: true });
         if (delivery) { deliveries.add(delivery); if (deliveries.size > 5000) deliveries.clear(); }
-        const item = { event, action: typeof payload.action === 'string' ? payload.action.slice(0, 80) : null, status: 'received', receivedAt: new Date().toISOString() };
+        const item = { event, action: typeof payload.action === 'string' ? payload.action.slice(0, 80) : null, status: 'received', receivedAt: new Date().toISOString(), delivery: delivery || null };
         recentEvents.push(item); if (recentEvents.length > 50) recentEvents.shift();
+        persistEvents();
         if (acceptedEvent(event, payload)) {
           item.status = 'queued';
+          persistEvents();
           queue = queue.then(async () => {
             item.status = 'running';
+            persistEvents();
             try {
               const result = await analyzeGitHubEvent({ eventName: event, payload, app: appClient });
               item.status = result.exitCode === 0 ? 'completed' : 'completed-with-findings';
               item.summary = `${result.tools.length} tools ran: ${result.counts.errors} errors, ${result.counts.warnings} warnings.`;
               item.counts = result.counts;
               item.completedAt = result.completedAt;
+              persistEvents();
             } catch (error) {
               item.status = 'failed';
               item.summary = String(error.message || 'Analysis failed.').slice(0, 300);
               item.completedAt = new Date().toISOString();
+              persistEvents();
             }
           });
-        } else item.status = 'ignored';
+        } else { item.status = 'ignored'; persistEvents(); }
         return json(res, 202, { accepted: true, status: item.status });
       }
       if (req.method === 'GET' && await staticFile(res, url.pathname)) return;
