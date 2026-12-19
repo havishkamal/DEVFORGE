@@ -48,8 +48,8 @@ test('settings can be ignored', async () => {
 
 test('maps TOML and XML setting names without returning configuration values', async () => {
   const { definitions, isConfigFile, usages } = await import('../tools/configgraph/scan.js');
-  const toml = '[database]\\nhost = "private-host"\\nport = 5432\\n';
-  const xml = '<settings>\\n  <database>\\n    <host>private-host</host>\\n  </database>\\n</settings>';
+  const toml = '[database]\nhost = "private-host"\nport = 5432\n';
+  const xml = '<settings>\n  <database>\n    <host>private-host</host>\n  </database>\n</settings>';
   assert.equal(isConfigFile('config/app.toml'), true);
   assert.equal(isConfigFile('config/settings.xml'), true);
   assert.deepEqual(definitions('config/app.toml', toml).map((x) => x.key), ['database.host', 'database.port']);
