@@ -83,7 +83,7 @@ export function createAppServer({ webhookSecret = process.env.GITHUB_WEBHOOK_SEC
     try {
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/api/health') {
-        return json(res, 200, { status: 'ok', service: 'devforge-app-backend', version: '0.2.0', mode: 'github-app', engineExecution: appClient.configured ? 'connected' : 'not-connected', githubAppConfigured: appClient.configured, webhookConfigured: Boolean(webhookSecret) });
+        return json(res, 200, { status: 'ok', service: 'devforge-app-backend', version: '0.2.0', mode: 'github-app', engineExecution: appClient.configured && Boolean(webhookSecret) ? 'connected' : 'not-connected', githubAppConfigured: appClient.configured, webhookConfigured: Boolean(webhookSecret), installUrl: /^[a-z0-9-]+$/.test(process.env.GITHUB_APP_SLUG || '') ? `https://github.com/apps/${process.env.GITHUB_APP_SLUG}/installations/new` : null });
       }
       if (req.method === 'GET' && url.pathname === '/api/tools') return json(res, 200, { tools: TOOL_CATALOG });
       if (req.method === 'GET' && url.pathname === '/api/events') {
