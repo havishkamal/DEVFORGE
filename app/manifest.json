@@ -5,15 +5,16 @@
     "url": "https://YOUR-APP-DOMAIN.example/api/webhooks/github",
     "active": true
   },
-  "redirect_url": "https://YOUR-APP-DOMAIN.example/auth/callback",
   "public": true,
   "default_permissions": {
     "actions": "read",
     "contents": "write",
-    "metadata": "read"
+    "metadata": "read",
+    "pull_requests": "read"
   },
   "default_events": [
     "push",
+    "pull_request",
     "workflow_run"
   ]
 }
