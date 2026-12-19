@@ -26,6 +26,7 @@ The App uses a short-lived JWT to mint installation access tokens. Tokens are ca
 ## Webhook events
 
 - `push`: analyzes the pushed commit.
+- `pull_request`: analyzes supported open/update/reopen PR events using the merge commit.
 - `workflow_run` with action `completed`: analyzes the workflow's commit and lets FailureVault inspect the completed run's failed jobs/logs.
 
 Webhook deliveries are HMAC-SHA256 verified and duplicate delivery IDs are ignored. Unsupported events are acknowledged and ignored.
