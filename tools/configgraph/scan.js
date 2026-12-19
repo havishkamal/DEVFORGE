@@ -7,7 +7,7 @@ const isStructured = (f) => /\.(json|ya?ml)$/.test(f) && !/(^|\/)(package(-lock)
   && /(^|\/)(config|configs|settings)\/|(^|\/)[\w.-]*(config|settings|application)[\w.-]*\.(json|ya?ml)$/i.test(f);
 const isProperties = (f) => /\.(properties|ini)$/.test(f);
 export const isCompose = (f) => /(^|\/)(docker-)?compose[\w.-]*\.ya?ml$/.test(f);
-const isTomlConfig = (f) => /\.toml$/i.test(f) && /(^|\/)(config|configs|settings)\/|(^|\/)(pyproject|Cargo|config|settings|app)\.toml$/i.test(f);
+const isTomlConfig = (f) => /\.toml$/i.test(f) && (/(^|\/)(config|configs|settings)\//i.test(f) || /(^|\/)(config|settings|app)\.toml$/i.test(f));
 const isXmlConfig = (f) => /\.xml$/i.test(f) && /(^|\/)(config|configs|settings)\/|(^|\/)(app|web|settings|application-context)\.config|(^|\/)(appsettings|settings)\.xml$/i.test(f);
 export const isConfigFile = (f) => isEnvFile(f) || isStructured(f) || isProperties(f) || isCompose(f) || isTomlConfig(f) || isXmlConfig(f);
 export const CODE = /\.(m?[jt]sx?|cjs|py|go|java|kt|kts|rb|rs|php|cs|c|cc|cpp|cxx|h|hh|hpp|hxx|sh|vue|svelte)$|(^|\/)Dockerfile$/;
@@ -30,9 +30,11 @@ export function definitions(file, text) {
     const stack = [];
     for (const m of text.matchAll(/<\s*(\/?)([A-Za-z_][\w:.-]*)\b[^>]*>/g)) {
       if (m[1]) { stack.pop(); continue; }
-      const key = [...stack, m[2]].join('.');
-      out.push({ key, kind: 'setting', line: lineFor(m[2]) });
-      if (!/\/\s*>$/.test(m[0])) stack.push(m[2]);
+      const selfClosing = /\/\s*>$/.test(m[0]);
+      const tail = text.slice(m.index + m[0].length);
+      const leaf = selfClosing || new RegExp('^[^<]*<\\\\/\\\\s*' + m[2] + '\\\\s*>').test(tail);
+      if (leaf) out.push({ key: [...stack, m[2]].join('.'), kind: 'setting', line: lineFor(m[2]) });
+      if (!selfClosing) stack.push(m[2]);
     }
   } else if (isProperties(file)) {
     let section = '';
