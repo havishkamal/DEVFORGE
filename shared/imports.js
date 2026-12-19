@@ -12,33 +12,33 @@ export function importsOf(file, text) {
   const add = (value) => { if (value && value.length < 500) found.add(value); };
 
   if (isJs(file)) {
-    const code = text.replace(/(^|\\s)\\/\\*[\\s\\S]*?\\*\\//g, '$1').replace(/^\\s*\\/\\/.*$/gm, '');
-    const re = /(?:^|[^.\\w])(?:import\\s+(?:[\\w*{}\\s,$]+?\\s+from\\s+)?|export\\s+[\\w*{}\\s,$]+?\\s+from\\s+|require\\s*\\(\\s*|import\\s*\\(\\s*)["'`]([^"'$`\\n]+)["'`]/g;
+    const code = text.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/^\s*\/\/.*$/gm, '');
+    const re = /(?:^|[^.\w])(?:import\s+(?:[\w*{}\s,$]+?\s+from\s+)?|export\s+[\w*{}\s,$]+?\s+from\s+|require\s*\(\s*|import\s*\(\s*)["'`]([^"'$`\n]+)["'`]/g;
     for (const m of code.matchAll(re)) add(m[1]);
   } else if (isPy(file)) {
-    for (const m of text.matchAll(/^\\s*from\\s+(\\.*[\\w.]*)\\s+import\\s+(?:\\(([^)]*)\\)|([^\\n#]+))/gm)) {
+    for (const m of text.matchAll(/^\s*from\s+(\.*[\w.]*)\s+import\s+(?:\(([^)]*)\)|([^\n#]+))/gm)) {
       add(m[1]);
       for (const name of (m[2] ?? m[3]).split(',')) {
-        const n = name.trim().split(/\\s+/)[0];
-        if (/^\\w+$/.test(n)) add(m[1].endsWith('.') ? m[1] + n : `${m[1]}.${n}`);
+        const n = name.trim().split(/\s+/)[0];
+        if (/^\w+$/.test(n)) add(m[1].endsWith('.') ? m[1] + n : `${m[1]}.${n}`);
       }
     }
-    for (const m of text.matchAll(/^\\s*import\\s+([\\w.]+(?:\\s*,\\s*[\\w.]+)*)/gm)) m[1].split(',').forEach((n) => add(n.trim()));
+    for (const m of text.matchAll(/^\s*import\s+([\w.]+(?:\s*,\s*[\w.]+)*)/gm)) m[1].split(',').forEach((n) => add(n.trim()));
   } else if (ext(file) === '.go') {
-    for (const m of text.matchAll(/^\\s*import\\s+(?:\\(\\s*)?["']([^"']+)["']/gm)) add(m[1]);
+    for (const m of text.matchAll(/^\s*import\s+(?:\(\s*)?["']([^"']+)["']/gm)) add(m[1]);
   } else if (['.java', '.kt', '.kts'].includes(ext(file))) {
-    for (const m of text.matchAll(/^\\s*import\\s+(?:static\\s+)?([\\w.]+)(?:\\.\\*)?\\s*;?/gm)) add(m[1]);
+    for (const m of text.matchAll(/^\s*import\s+(?:static\s+)?([\w.]+)(?:\.\*)?\s*;?/gm)) add(m[1]);
   } else if (ext(file) === '.cs') {
-    for (const m of text.matchAll(/^\\s*using\\s+(?!var\\b|static\\b)([\\w.]+)\\s*;/gm)) add(m[1]);
+    for (const m of text.matchAll(/^\s*using\s+(?!var\b|static\b)([\w.]+)\s*;/gm)) add(m[1]);
   } else if (ext(file) === '.rs') {
-    for (const m of text.matchAll(/^\\s*mod\\s+([A-Za-z_]\\w*)\\s*;/gm)) add(`rustmod:${m[1]}`);
-    for (const m of text.matchAll(/^\\s*use\\s+(?:crate|self|super)::([\\w:]+)/gm)) add(`rustuse:${m[1]}`);
+    for (const m of text.matchAll(/^\s*mod\s+([A-Za-z_]\w*)\s*;/gm)) add(`rustmod:${m[1]}`);
+    for (const m of text.matchAll(/^\s*use\s+(?:crate|self|super)::([\w:]+)/gm)) add(`rustuse:${m[1]}`);
   } else if (ext(file) === '.rb') {
-    for (const m of text.matchAll(/^\\s*require_relative\\s+["']([^"']+)["']/gm)) add(`relative:${m[1]}`);
+    for (const m of text.matchAll(/^\s*require_relative\s+["']([^"']+)["']/gm)) add(`relative:${m[1]}`);
   } else if (ext(file) === '.php') {
-    for (const m of text.matchAll(/(?:require|require_once|include|include_once)\\s*(?:\\(\\s*)?__DIR__\\s*\\.\\s*["']([^"']+)["']/g)) add(`relative:${m[1]}`);
+    for (const m of text.matchAll(/(?:require|require_once|include|include_once)\s*(?:\(\s*)?__DIR__\s*\.\s*["']([^"']+)["']/g)) add(`relative:${m[1]}`);
   } else if (['.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx'].includes(ext(file))) {
-    for (const m of text.matchAll(/^\\s*#\\s*include\\s*"([^"]+)"/gm)) add(m[1]);
+    for (const m of text.matchAll(/^\s*#\s*include\s*"([^"]+)"/gm)) add(m[1]);
   }
   return [...found];
 }
@@ -51,11 +51,11 @@ export function resolveImport(fromFile, name, fileSet) {
   if (isJs(fromFile)) {
     if (!name.startsWith('.')) return null;
     const base = path.posix.join(dir, name);
-    const stem = base.replace(/\\.(m|c)?jsx?$/, '');
+    const stem = base.replace(/\.(m|c)?jsx?$/, '');
     return pick([base, ...JS_EXT.map((e) => base + e), ...JS_EXT.map((e) => stem + e), ...JS_EXT.map((e) => `${base}/index${e}`)]);
   }
   if (isPy(fromFile)) {
-    const dots = name.match(/^\\.*/)[0].length;
+    const dots = name.match(/^\.*/)[0].length;
     const rest = name.slice(dots).split('.').filter(Boolean).join('/');
     const roots = dots ? [path.posix.join(dir, ...Array(dots - 1).fill('..'))] : ['.', 'src', dir];
     for (const root of roots) {
@@ -78,7 +78,7 @@ export function resolveImport(fromFile, name, fileSet) {
     return null;
   }
   if (['.java', '.kt', '.kts'].includes(ext(fromFile))) {
-    const base = name.replace(/\\./g, '/');
+    const base = name.replace(/\./g, '/');
     const sourceRoots = ['src/main/java', 'src/test/java', 'src/main/kotlin', 'src/test/kotlin', 'src', ''];
     for (const root of sourceRoots) {
       const prefix = root ? `${root}/` : '';
@@ -88,7 +88,7 @@ export function resolveImport(fromFile, name, fileSet) {
     return null;
   }
   if (ext(fromFile) === '.cs') {
-    const base = name.replace(/\\./g, '/');
+    const base = name.replace(/\./g, '/');
     for (const root of ['src', '']) {
       const prefix = root ? `${root}/` : '';
       const hit = pick(candidatesFor(prefix + base, ['.cs']));
