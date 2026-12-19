@@ -87,7 +87,7 @@ function checkCommand(ctx, command, add) {
     if (!['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'].some(has)) add('error', 'missing-manifest', `"${command.text}" needs build.gradle(.kts) or settings.gradle(.kts).`);
     if (tool === './gradlew') need('./gradlew', 'the Gradle wrapper');
   } else if (tool === 'dotnet' && ['restore', 'build', 'test', 'run', 'publish'].includes(a)) {
-    if (!filesInDirectory(ctx, command.cwd).some((f) => /\\.(sln|csproj|fsproj|vbproj)$/.test(f))) add('error', 'missing-manifest', `"${command.text}" needs a .sln, .csproj, .fsproj or .vbproj file.`);
+    if (!filesInDirectory(ctx, command.cwd).some((f) => /\.(sln|csproj|fsproj|vbproj)$/.test(f))) add('error', 'missing-manifest', \`"\${command.text}" needs a .sln, .csproj, .fsproj or .vbproj file.\`);
   } else if (tool === 'bundle') {
     if (!has('Gemfile')) add('error', 'missing-manifest', `"${command.text}" needs a Gemfile.`);
   } else if (tool === 'composer') {
