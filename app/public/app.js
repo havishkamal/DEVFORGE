@@ -33,6 +33,8 @@ async function refresh() {
   try {
     const [tools, health, activity] = await Promise.all([getJSON('/api/tools'), getJSON('/api/health'), getJSON('/api/events')]);
     renderTools(tools.tools); renderEvents(activity.events);
+    const installLink = document.querySelector('#install-link');
+    if (health.installUrl) { installLink.href = health.installUrl; installLink.hidden = false; }
     document.querySelector('#health-label').textContent = 'Online';
     document.querySelector('#backend-status').textContent = 'Online';
     document.querySelector('#github-status').textContent = health.githubAppConfigured ? 'Credentials detected' : 'Not configured';
