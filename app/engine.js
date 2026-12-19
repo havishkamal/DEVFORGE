@@ -9,11 +9,21 @@ const execFileAsync = promisify(execFile);
 const MAX_ARCHIVE_ENTRIES = 30000;
 
 async function extractCheckedArchive(archive, root) {
-  const listing = await execFileAsync('tar', ['-tzf', archive], { maxBuffer: 10 * 1024 * 1024, timeout: 30000 });
+  const listing = await execFileAsync('tar', ['-tvzf', archive], { maxBuffer: 10 * 1024 * 1024, timeout: 30000 });
   const entries = listing.stdout.split('\n').filter(Boolean);
   if (!entries.length || entries.length > MAX_ARCHIVE_ENTRIES) throw new Error('Repository archive has an invalid number of entries.');
-  for (const name of entries) {
-    const normalized = name.replace(/\\/g, '/');
+  let expandedBytes = 0;
+  for (const line of entries) {
+    const name = line.slice(0, 10);
+    const match = line.match(/^.{10}\\s+\\S+\\s+(\\d+)\\s+/);
+    if (!match || name.startsWith('l') || name.startsWith('h')) throw new Error('Repository archive contains an unsupported link or malformed entry.');
+    const size = Number(match[1]);
+    expandedBytes += size;
+    if (!Number.isSafeInteger(size) || size > 50 * 1024 * 1024 || expandedBytes > 300 * 1024 * 1024) {
+      throw new Error('Repository archive exceeds the expanded-size safety limit.');
+    }
+    const rawName = line.slice(match[0].length);
+    const normalized = rawName.replace(/\\\\/g, '/');
     if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.split('/').includes('..')) {
       throw new Error('Repository archive contains an unsafe path.');
     }
