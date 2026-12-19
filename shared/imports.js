@@ -26,7 +26,7 @@ export function importsOf(file, text) {
     for (const m of text.matchAll(/^\s*import\s+([\w.]+(?:\s*,\s*[\w.]+)*)/gm)) m[1].split(',').forEach((n) => add(n.trim()));
   } else if (ext(file) === '.go') {
     for (const m of text.matchAll(/^\s*import\s+["']([^"']+)["']/gm)) add(m[1]);
-    for (const block of text.matchAll(/^\\s*import\\s*\\(([\\s\\S]*?)^\\s*\\)/gm)) {
+    for (const block of text.matchAll(/^\s*import\s*\(([\s\S]*?)^\s*\)/gm)) {
       for (const m of block[1].matchAll(/[\"']([^\"']+)[\"']/g)) add(m[1]);
     }
   } else if (['.java', '.kt', '.kts'].includes(ext(file))) {
