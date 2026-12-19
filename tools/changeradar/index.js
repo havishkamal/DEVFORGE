@@ -7,7 +7,7 @@ import { matchesAny } from '../../shared/glob.js';
 import { parseCodeowners, ownersOf } from './codeowners.js';
 
 const posix = path.posix;
-export const isTest = (f) => /(^|\\/)(tests?|__tests__|spec)\\/.*\\.(m?[jt]sx?|cjs|py|go|java|kt|cs|rs|rb|php|c|cc|cpp|h|hpp)$|\\.(test|spec)\\.[mc]?[jt]sx?$|(^|\\/)test_[^/]*\\.py$|_test\\.(py|go)$|(?:Test|Tests)\\.(java|kt|cs)$/.test(f);
+export const isTest = (f) => /(^|\/)(tests?|__tests__|spec)\/.*\.(m?[jt]sx?|cjs|py|go|java|kt|cs|rs|rb|php|c|cc|cpp|h|hpp)$|\.(test|spec)\.[mc]?[jt]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go)$|(?:Test|Tests)\.(java|kt|cs)$/.test(f);
 const MANIFEST = /(^|\\/)(package\\.json|package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml|requirements[\\w-]*\\.txt|pyproject\\.toml|go\\.mod|Cargo\\.toml|pom\\.xml|build\\.gradle(?:\\.kts)?|settings\\.gradle(?:\\.kts)?|[^/]+\\.csproj|[^/]+\\.fsproj|[^/]+\\.vbproj|CMakeLists\\.txt|composer\\.json|Gemfile)$/i;
 const stem = (f) => posix.basename(f).replace(/\.[^.]+$/, '').replace(/^test_|_test$|\.(test|spec)$/g, '');
 
