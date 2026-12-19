@@ -3,7 +3,7 @@
 This is an implementation checklist, not a claim that deployment is complete.
 
 1. Create the GitHub App using `manifest.json`, replacing the domain placeholders through GitHub's App registration flow.
-2. Configure repository permissions: Actions read, Contents write, Metadata read. Subscribe to push and workflow_run events.
+2. Configure repository permissions: Actions read, Contents write, Metadata read, Pull requests read, Pull requests read. Subscribe to push, pull_request and workflow_run events.
 3. Set a random webhook secret and store it as `GITHUB_WEBHOOK_SECRET`.
 4. Generate a private key and store the PEM as `GITHUB_PRIVATE_KEY`; store the numeric App ID as `GITHUB_APP_ID`.
 5. Build and deploy `Dockerfile.app` to an HTTPS host with persistent storage and resource limits.
