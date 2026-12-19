@@ -32,7 +32,9 @@ export function definitions(file, text) {
       if (m[1]) { stack.pop(); continue; }
       const selfClosing = /\/\s*>$/.test(m[0]);
       const tail = text.slice(m.index + m[0].length);
-      const leaf = selfClosing || new RegExp('^[^<]*<\\\\/\\\\s*' + m[2] + '\\\\s*>').test(tail);
+      const closeAt = tail.indexOf(`</${m[2]}`);
+      const nextTag = tail.indexOf('<');
+      const leaf = selfClosing || (closeAt >= 0 && closeAt === nextTag);
       if (leaf) out.push({ key: [...stack, m[2]].join('.'), kind: 'setting', line: lineFor(m[2]) });
       if (!selfClosing) stack.push(m[2]);
     }
