@@ -20,6 +20,8 @@ Set these as deployment secrets/environment variables. Never commit private keys
 - `GITHUB_APP_ID`: numeric GitHub App ID.
 - `GITHUB_PRIVATE_KEY`: GitHub App private key in PEM format.
 - `GITHUB_WEBHOOK_SECRET`: webhook secret configured in the GitHub App settings.
+- `GITHUB_APP_SLUG`: the registered GitHub App slug; when set, the dashboard shows an installation link.
+- `DEVFORGE_DATA_DIR`: persistent data directory (default `app/data` locally; `/srv/devforge/data` in the provided container).
 
 The App uses a short-lived JWT to mint installation access tokens. Tokens are cached in memory until close to expiry. Installation tokens are used to download the selected repository archive and call the existing engine. Repository contents are read-only; FailureVault history is persisted in the server's mounted data volume, separated by a one-way repository hash. Repository contents are read-only; FailureVault history is persisted in the server's mounted data volume, separated by a one-way repository hash.
 
