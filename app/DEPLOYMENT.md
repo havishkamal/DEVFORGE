@@ -2,7 +2,7 @@
 
 This is an implementation checklist, not a claim that deployment is complete.
 
-1. Create the GitHub App using `manifest.json`, replacing the domain placeholders through GitHub's App registration flow.
+1. Manually create a GitHub App in GitHub Developer settings, using `manifest.json` as the configuration reference. Replace the domain placeholders with your real HTTPS application URL. This file is a settings template, not a complete manifest-registration handshake.
 2. Configure repository permissions: Actions read, Contents read, Metadata read, Pull requests read. Subscribe to push, pull_request and workflow_run events.
 3. Set a random webhook secret and store it as `GITHUB_WEBHOOK_SECRET`.
 4. Generate a private key and store the PEM as `GITHUB_PRIVATE_KEY`; store the numeric App ID as `GITHUB_APP_ID`.
