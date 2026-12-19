@@ -11,5 +11,6 @@ RUN useradd --system --uid 10001 --create-home devforge \
   && mkdir -p /srv/devforge/tmp \
   && chown -R devforge:devforge /srv/devforge
 USER devforge
+VOLUME ["/srv/devforge/data"]
 EXPOSE 3000
 CMD ["node", "app/server.js"]
