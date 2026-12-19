@@ -1,5 +1,5 @@
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production PORT=3000 DEVFORGE_DATA_DIR=/srv/devforge/data
 WORKDIR /srv/devforge
 RUN apt-get update && apt-get install -y --no-install-recommends tar ca-certificates \
   && rm -rf /var/lib/apt/lists/*
