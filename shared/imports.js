@@ -3,6 +3,7 @@ import path from 'node:path';
 export const JS_EXT = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.vue', '.svelte'];
 export const isJs = (f) => JS_EXT.includes(path.posix.extname(f));
 export const isPy = (f) => f.endsWith('.py');
+export const isSupportedSource = (f) => isJs(f) || isPy(f) || ['.go', '.java', '.kt', '.kts', '.cs', '.rs', '.rb', '.php', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx'].includes(path.posix.extname(f));
 const ext = (f) => path.posix.extname(f);
 
 /** Returns literal, statically recognisable local module references. */
