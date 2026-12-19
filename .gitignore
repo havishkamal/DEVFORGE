@@ -1,3 +1,4 @@
 node_modules/
 devforge-report/
 .devforge/failure-history.json
+app/data/

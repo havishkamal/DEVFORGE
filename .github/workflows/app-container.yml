@@ -1,0 +1,42 @@
+name: DevForge App container
+
+on:
+  push:
+    branches: [main, app-foundation]
+    paths:
+      - 'Dockerfile.app'
+      - 'app/**'
+      - 'shared/**'
+      - 'tools/**'
+      - 'package.json'
+  pull_request:
+    paths:
+      - 'Dockerfile.app'
+      - 'app/**'
+      - 'shared/**'
+      - 'tools/**'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Build App container
+        run: docker build -f Dockerfile.app -t devforge-app:test .
+      - name: Start App and verify health endpoint
+        run: |
+          docker run -d --name devforge-app-test -p 127.0.0.1:3000:3000 -e GITHUB_WEBHOOK_SECRET=test devforge-app:test
+          trap 'docker rm -f devforge-app-test >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs devforge-app-test
+          exit 1
