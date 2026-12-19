@@ -82,7 +82,7 @@ async function run(ctx) {
       { heading: 'Affected by configuration files changed in this run', columns: ['Changed file', 'Setting', 'Components'], rows: impact },
       { heading: 'GitHub secrets and variables used by workflows', columns: ['Name', 'Workflows'], rows: github },
     ],
-    notes: ['Supported definitions: .env files, JSON/YAML configuration files, .properties, .ini and Compose files. TOML, XML and code-based config are not read.',
+    notes: ['Supported definitions: .env files, JSON/YAML, TOML and XML configuration files, .properties, .ini and Compose files. TOML and XML are scanned for setting names only; code-defined or dynamically generated configuration is not fully understood.',
       'Tracing is pattern-based. "Possible" and dynamic references can be wrong or missed.'],
   };
 }

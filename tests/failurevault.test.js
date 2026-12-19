@@ -84,3 +84,21 @@ test('refuses to write history to the main branch', async () => {
   const { github } = fakeGitHub();
   await assert.rejects(tool.run(context(tempDir(), { github, inputs: { 'run-id': '9', 'vault-storage': 'branch', 'vault-branch': 'main' } })), /separate branch/);
 });
+
+
+test('recognises common failure signatures from several programming language runtimes', () => {
+  const examples = [
+    'Traceback (most recent call last): ValueError: invalid model response',
+    'java.lang.IllegalStateException: invalid application state',
+    'panic: invalid configuration',
+    "thread 'main' panicked at 'invalid state'",
+    "terminate called after throwing an instance of 'std::runtime_error'",
+    'Unhandled exception. System.InvalidOperationException: invalid state',
+    "NoMethodError: undefined method 'run'",
+    'Fatal error: Uncaught TypeError: invalid argument',
+  ];
+  for (const example of examples) {
+    assert.ok(errorLines(example).length > 0, example);
+  }
+  assert.ok(signatureOf(errorLines(examples[0])).fingerprint);
+});

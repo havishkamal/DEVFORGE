@@ -58,3 +58,51 @@ test('CODEOWNERS rules follow GitHub ordering', () => {
   assert.deepEqual(ownersOf(r, 'q/apps/z'), ['@c']);
   assert.deepEqual(ownersOf(r, 'build/logs/1'), ['@d']);
 });
+
+
+test('recognises local dependencies in Go, Java/Kotlin, C#, Rust, Ruby, PHP and C/C++', async () => {
+  const { importsOf, resolveImport } = await import('../shared/imports.js');
+  const cases = [
+    ['cmd/app/main.go', 'import "example.com/shop/pkg/cart"', 'pkg/cart/cart.go', new Set(['pkg/cart/cart.go'])],
+    ['cmd/grouped.go', 'import (\n  "fmt"\n  "example.com/shop/pkg/cart"\n)', 'pkg/cart/cart.go', new Set(['pkg/cart/cart.go'])],
+    ['src/main/java/com/shop/App.java', 'import com.shop.Cart;', 'src/main/java/com/shop/Cart.java', new Set(['src/main/java/com/shop/Cart.java'])],
+    ['src/main/kotlin/com/shop/App.kt', 'import com.shop.Cart', 'src/main/kotlin/com/shop/Cart.kt', new Set(['src/main/kotlin/com/shop/Cart.kt'])],
+    ['src/App.cs', 'using Shop.Models;', 'src/Shop/Models.cs', new Set(['src/Shop/Models.cs'])],
+    ['src/main.rs', 'mod cart;', 'src/cart.rs', new Set(['src/main.rs', 'src/cart.rs'])],
+    ['src/cart_test.rs', 'use crate::cart::total;', 'src/cart.rs', new Set(['src/cart.rs'])],
+    ['lib/order.rb', "require_relative './cart'", 'lib/cart.rb', new Set(['lib/cart.rb'])],
+    ['src/order.php', "require_once __DIR__ . '/cart.php';", 'src/cart.php', new Set(['src/cart.php'])],
+    ['src/main.cpp', '#include "cart.hpp"', 'src/cart.hpp', new Set(['src/cart.hpp'])],
+  ];
+  for (const [from, source, expected, files] of cases) {
+    const imports = importsOf(from, source);
+    assert.ok(imports.length, from + ' import not detected');
+    const resolved = imports.map((name) => resolveImport(from, name, files)).find(Boolean);
+    assert.equal(resolved, expected, from);
+  }
+});
+
+
+test('recognises common test-file naming conventions across ecosystems', async () => {
+  const { isTest } = await import('../tools/changeradar/index.js');
+  for (const file of [
+    'pkg/cart/cart_test.go',
+    'src/test/java/com/shop/CartTest.java',
+    'src/test/kotlin/com/shop/CartTest.kt',
+    'tests/Demo/CartTests.cs',
+    'tests/cart_test.rs',
+    'src/cart_test.rs',
+    'tests/cart_test.rb',
+    'tests/CartTest.php',
+    'tests/cart.test.cpp',
+  ]) assert.equal(isTest(file), true, file);
+});
+
+
+test('does not match a test name across unrelated programming languages', async () => {
+  const { languageGroup } = await import('../tools/changeradar/index.js');
+  assert.equal(languageGroup('include/cart.hpp'), 'cpp');
+  assert.equal(languageGroup('pytests/test_cart.py'), 'python');
+  assert.notEqual(languageGroup('include/cart.hpp'), languageGroup('pytests/test_cart.py'));
+  assert.equal(languageGroup('src/cart.js'), languageGroup('tests/cart.test.js'));
+});

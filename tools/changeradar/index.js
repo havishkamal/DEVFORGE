@@ -1,15 +1,28 @@
 import path from 'node:path';
 import { listFiles, readText } from '../../shared/files.js';
-import { importsOf, resolveImport, isJs, isPy } from '../../shared/imports.js';
+import { importsOf, resolveImport, isJs, isPy, isSupportedSource } from '../../shared/imports.js';
 import { getChanges } from '../../shared/changes.js';
 import { numberOption } from '../../shared/config.js';
 import { matchesAny } from '../../shared/glob.js';
 import { parseCodeowners, ownersOf } from './codeowners.js';
 
 const posix = path.posix;
-export const isTest = (f) => /(^|\/)(tests?|__tests__|spec)\/.*\.(m?[jt]sx?|cjs|py)$|\.(test|spec)\.[mc]?[jt]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go)$/.test(f);
-const MANIFEST = /(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|requirements[\w-]*\.txt|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle)$/;
+export const isTest = (f) => /(^|\/)(tests?|__tests__|spec)\/.*\.(m?[jt]sx?|cjs|py|go|java|kt|cs|rs|rb|php|c|cc|cpp|h|hpp)$|\.(test|spec)\.[mc]?[jt]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go|rs|rb|php|c|cc|cpp|cs|java|kt)$|(?:Test|Tests)\.(java|kt|cs)$/.test(f);
+const MANIFEST = /(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|requirements[\w-]*\.txt|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|[^/]+\.csproj|[^/]+\.fsproj|[^/]+\.vbproj|CMakeLists\.txt|composer\.json|Gemfile)$/i;
 const stem = (f) => posix.basename(f).replace(/\.[^.]+$/, '').replace(/^test_|_test$|\.(test|spec)$/g, '');
+export const languageGroup = (f) => {
+  const e = posix.extname(f).toLowerCase();
+  if (['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'].includes(e)) return 'javascript';
+  if (e === '.py') return 'python';
+  if (e === '.go') return 'go';
+  if (['.java', '.kt', '.kts'].includes(e)) return 'jvm';
+  if (e === '.cs') return 'dotnet';
+  if (e === '.rs') return 'rust';
+  if (e === '.rb') return 'ruby';
+  if (e === '.php') return 'php';
+  if (['.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx'].includes(e)) return 'cpp';
+  return null;
+};
 
 /** Follows "who imports this file" links outwards, remembering the path for the explanation. */
 export function impactOf(changed, reverse, maxDepth) {
@@ -31,7 +44,7 @@ export function impactOf(changed, reverse, maxDepth) {
 async function run(ctx) {
   const maxDepth = numberOption(ctx.options, 'max-depth', 5, 1, 20);
   const notes = ['This is an estimate, not a guarantee. It can miss effects and can include files that are not really affected.',
-    'Dependencies are traced through JavaScript/TypeScript and Python imports only. Path aliases, dynamic imports, databases and network calls are not traced.'];
+    'Static local imports are traced for JavaScript/TypeScript, Python, Go, Java/Kotlin, C#, Rust modules, Ruby relative requires, PHP relative includes and C/C++ quoted headers. Dynamic imports, aliases, reflection, databases and network calls are not traced.'];
   const changes = await getChanges(ctx);
   if (changes === null) return { status: 'skipped', summary: 'Changed files could not be determined. Use actions/checkout with fetch-depth: 0.', findings: [], notes };
 
@@ -40,7 +53,7 @@ async function run(ctx) {
   const gone = changes.flatMap((c) => (c.status === 'D' ? [c.path] : c.status === 'R' ? [c.previous] : [])).filter(Boolean);
   const fileSet = new Set([...files, ...gone]);
   const reverse = new Map();
-  for (const file of files.filter((f) => isJs(f) || isPy(f)).slice(0, 5000)) {
+  for (const file of files.filter(isSupportedSource).slice(0, 5000)) {
     for (const name of importsOf(file, readText(ctx.root, file) ?? '')) {
       const target = resolveImport(file, name, fileSet);
       if (target && target !== file) reverse.set(target, (reverse.get(target) ?? new Set()).add(file));
@@ -54,7 +67,7 @@ async function run(ctx) {
   for (const [file, chain] of affected) if (isTest(file)) tests.set(file, `imports it: ${chain.join(' ← ')}`);
   for (const changed of changedPaths) {
     if (isTest(changed) && fileSet.has(changed) && !gone.includes(changed)) tests.set(changed, 'the test itself changed');
-    for (const t of files) if (isTest(t) && !tests.has(t) && stem(t) === stem(changed) && stem(t) !== 'index') tests.set(t, `name matches ${changed}`);
+    for (const t of files) if (isTest(t) && !tests.has(t) && languageGroup(t) && languageGroup(t) === languageGroup(changed) && stem(t) === stem(changed) && stem(t) !== 'index') tests.set(t, `name matches ${changed}`);
   }
 
   const ownerFile = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'].find((f) => files.includes(f) || readText(ctx.root, f) !== null);
@@ -64,7 +77,7 @@ async function run(ctx) {
   const findings = [];
   for (const f of changedPaths) {
     if (MANIFEST.test(f)) findings.push({ level: 'warning', rule: 'dependency-change', message: 'A dependency file changed. Any part of the project could be affected, so run all tests.', file: f });
-    else if ((isJs(f) || isPy(f)) && !isTest(f) && !gone.includes(f) && ![...tests].some(([, why]) => why.includes(f))) findings.push({ level: 'info', rule: 'no-related-test', message: 'No related test was found for this file.', file: f });
+    else if (isSupportedSource(f) && !isTest(f) && !gone.includes(f) && ![...tests].some(([, why]) => why.includes(f))) findings.push({ level: 'info', rule: 'no-related-test', message: 'No related test was found for this file.', file: f });
   }
   for (const f of gone) {
     const users = [...(reverse.get(f) ?? [])].filter((u) => !gone.includes(u));

@@ -7,7 +7,7 @@ const clean = (line) => line
   .replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/, '')
   .trim();
 
-const ERROR_LINE = /##\[error\]|\b(error|errors|failed|failure|fatal|exception|panic|traceback|assert\w*|denied|not found|cannot|unable)\b|\w(Error|Exception)\b|✖|✗|^not ok\b|\bERR!/i;
+const ERROR_LINE = /##\[error\]|\b(error|errors|failed|failure|fatal|exception|panic(?:ked)?|traceback|assert\w*|denied|not found|cannot|unable)\b|\w(Error|Exception)\b|✖|✗|^not ok\b|\bERR!/i;
 // Lines that appear in almost every failure and so identify nothing.
 const GENERIC = /^(##\[error\])?\s*(process completed with exit code \d+\.?|npm (err!|error) (a complete log|code |errno|path|command|\s*$)|.*\b0 (errors|failed)\b)/i;
 

@@ -36,11 +36,27 @@ test('lists components affected by a changed configuration file', async () => {
   assert.ok(result.sections[1].rows.some((r) => r[1] === 'TAX_RATE' && r[2] === 'src/price.js'));
 });
 test('invalid and empty configuration', async () => {
-  const result = await tool.run(context(tempDir({ 'config/settings.json': '{oops', 'config/a.toml': 'x=1' })));
+  const result = await tool.run(context(tempDir({ 'config/settings.json': '{oops', 'config/a.txt': 'x=1' })));
   assert.deepEqual(rules(result), ['unreadable-config']);
   assert.match((await tool.run(context(tempDir()))).summary, /^0 setting/);
 });
 test('settings can be ignored', async () => {
   const result = await tool.run(context(sample(), { options: { ignore: ['UNUSED_*'] } }));
   assert.ok(!result.findings.some((f) => f.message.includes('UNUSED_OPTION')));
+});
+
+
+test('maps TOML and XML setting names without returning configuration values', async () => {
+  const { definitions, isConfigFile, usages } = await import('../tools/configgraph/scan.js');
+  const toml = '[database]\nhost = "private-host"\nport = 5432\n';
+  const xml = '<settings>\n  <database>\n    <host>private-host</host>\n  </database>\n</settings>';
+  assert.equal(isConfigFile('config/app.toml'), true);
+  assert.equal(isConfigFile('config/settings.xml'), true);
+  assert.equal(isConfigFile('Cargo.toml'), false);
+  assert.equal(isConfigFile('pyproject.toml'), false);
+  assert.deepEqual(definitions('config/app.toml', toml).map((x) => x.key), ['database.host', 'database.port']);
+  assert.deepEqual(definitions('config/settings.xml', xml).map((x) => x.key), ['settings.database.host']);
+  assert.doesNotMatch(JSON.stringify(definitions('config/app.toml', toml)), /private-host|5432/);
+  assert.equal(usages('src/App.cs', 'Environment.GetEnvironmentVariable("DB_HOST")').refs[0].key, 'DB_HOST');
+  assert.equal(usages('config/app.toml', 'host = "${DB_HOST}"').refs[0].key, 'DB_HOST');
 });
