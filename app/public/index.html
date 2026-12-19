@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>DevForge — Developer Intelligence</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="DevForge home"><span class="brand-mark">D</span><span>DEVFORGE<small>Developer intelligence</small></span></a>
+      <div class="nav-label">WORKSPACE</div>
+      <a class="nav active" href="#overview">◈ <span>Overview</span></a>
+      <a class="nav" href="#tools">▦ <span>Five tools</span></a>
+      <a class="nav" href="#activity">◷ <span>GitHub activity</span></a>
+      <div class="sidebar-bottom"><span class="status-dot"></span> App foundation mode</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">DEVELOPER WORKSPACE</span><h1>Overview</h1></div><div class="avatar">DF</div></header>
+      <section class="welcome" id="overview">
+        <div><span class="eyebrow">ONE WORKSPACE. FIVE SPECIALISTS.</span><h2>Build with more<br><em>confidence.</em></h2><p>Understand failures, setup instructions, workflows, configuration and change impact from one place.</p></div>
+        <div class="welcome-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="core">D</div><i class="node n1"></i><i class="node n2"></i><i class="node n3"></i></div>
+      </section>
+      <section class="section-head" id="tools"><div><span class="eyebrow">DEVFORGE TOOLKIT</span><h2>Your five tools</h2></div><span class="muted" id="tool-count">Loading tools…</span></section>
+      <section class="tool-grid" id="tool-grid" aria-live="polite"><div class="loading">Loading DevForge tools…</div></section>
+      <section class="lower-grid">
+        <article class="panel" id="activity"><div class="panel-head"><div><span class="eyebrow">GITHUB INTEGRATION</span><h3>Recent activity</h3></div><span class="pill">WEBHOOK</span></div><div id="events" class="events"><p class="muted">No GitHub events received yet.</p></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">SYSTEM</span><h3>App status</h3></div><span class="status-label" id="health-label">Checking</span></div><div class="status-list"><div><span>Backend API</span><b id="backend-status">Checking…</b></div><div><span>GitHub App credentials</span><b id="github-status">Checking…</b></div><div><span>Webhook signature</span><b id="webhook-status">Checking…</b></div><div><span>Engine execution</span><b id="engine-status">Not connected</b></div></div><p class="notice">This is the initial App foundation. Tool execution and GitHub installation are not enabled yet.</p></article>
+      </section>
+      <footer>DEVFORGE <span>·</span> Five independent developer tools</footer>
+    </main>
+  </div>
+</body>
+</html>
