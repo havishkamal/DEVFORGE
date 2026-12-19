@@ -9,7 +9,7 @@ const insideArg = (a) => ARG.test(a) && !a.startsWith('/') && !a.split('/').incl
 
 const OMIT_DIRS = new Set([
   '.git', '.hg', '.svn', '.aws', '.azure', '.docker', '.gnupg', '.kube',
-  '.ssh', '.terraform', '.nuget', '.bundle', 'node_modules', '.venv', 'venv', 'devforge-report',
+  '.ssh', '.terraform', '.nuget', '.bundle', '.devforge', 'node_modules', '.venv', 'venv', 'devforge-report',
 ]);
 const OMIT_FILES = new Set([
   '.npmrc', '.pypirc', '.netrc', '.envrc', 'pip.conf', '.git-credentials', '.gitconfig',
