@@ -26,7 +26,12 @@ function createdBy(words) {
 }
 
 /** Static checks: does what the instructions mention actually exist? */
-function filesInDirectory(ctx, cwd) {\n  const prefix = cwd === '.' ? '' : cwd.replace(/\\/$/, '') + '/';\n  return listFiles(ctx.root).filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes('/')).map((f) => f.slice(prefix.length));\n}\n\nfunction checkCommand(ctx, command, add) {
+function filesInDirectory(ctx, cwd) {
+  const prefix = cwd === '.' ? '' : cwd.replace(/\/$/, '') + '/';
+  return listFiles(ctx.root).filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes('/')).map((f) => f.slice(prefix.length));
+}
+
+function checkCommand(ctx, command, add) {
   const { root } = ctx;
   const words = command.text.replace(/^(sudo\s+|([A-Z_]+=\S*\s+))+/, '').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, ''));
   const [tool, a, b] = words;
@@ -72,10 +77,6 @@ function filesInDirectory(ctx, cwd) {\n  const prefix = cwd === '.' ? '' : cwd.r
     if (!words.includes('-f') && !['compose.yaml', 'compose.yml', 'docker-compose.yml', 'docker-compose.yaml'].some(has)) add('error', 'missing-file', `"${command.text}" needs a compose file.`);
   } else if (tool === 'docker' && a === 'build') {
     if (words.at(-1) === '.' && !words.includes('-f') && !has('Dockerfile')) add('error', 'missing-file', `"${command.text}" needs a Dockerfile.`);
-  } else if (/^pip3?$/.test(tool) && a === 'install') {
-    const r = words.indexOf('-r');
-    if (r > 0) need(words[r + 1], 'the requirements file');
-    if (words.includes('.') && !has('pyproject.toml') && !has('setup.py')) add('error', 'missing-manifest', `"${command.text}" needs pyproject.toml or setup.py.`);
   } else if (['uv', 'poetry', 'pipenv', 'conda'].includes(tool)) {
     const manifests = ['pyproject.toml', 'requirements.txt', 'Pipfile', 'environment.yml', 'environment.yaml', 'setup.py'];
     if (!manifests.some(has) && !['init', 'new'].includes(a)) add('error', 'missing-manifest', `"${command.text}" needs a Python project manifest (pyproject.toml, requirements.txt, Pipfile or environment.yml).`);
