@@ -64,6 +64,7 @@ test('recognises local dependencies in Go, Java/Kotlin, C#, Rust, Ruby, PHP and 
   const { importsOf, resolveImport } = await import('../shared/imports.js');
   const cases = [
     ['cmd/app/main.go', 'import "example.com/shop/pkg/cart"', 'pkg/cart/cart.go', new Set(['pkg/cart/cart.go'])],
+    ['cmd/grouped.go', 'import (\n  "fmt"\n  "example.com/shop/pkg/cart"\n)', 'pkg/cart/cart.go', new Set(['pkg/cart/cart.go'])],
     ['src/main/java/com/shop/App.java', 'import com.shop.Cart;', 'src/main/java/com/shop/Cart.java', new Set(['src/main/java/com/shop/Cart.java'])],
     ['src/main/kotlin/com/shop/App.kt', 'import com.shop.Cart', 'src/main/kotlin/com/shop/Cart.kt', new Set(['src/main/kotlin/com/shop/Cart.kt'])],
     ['src/App.cs', 'using Shop.Models;', 'src/Shop/Models.cs', new Set(['src/Shop/Models.cs'])],
@@ -78,4 +79,19 @@ test('recognises local dependencies in Go, Java/Kotlin, C#, Rust, Ruby, PHP and 
     const resolved = imports.map((name) => resolveImport(from, name, files)).find(Boolean);
     assert.equal(resolved, expected, from);
   }
+});
+
+
+test('recognises common test-file naming conventions across ecosystems', async () => {
+  const { isTest } = await import('../tools/changeradar/index.js');
+  for (const file of [
+    'pkg/cart/cart_test.go',
+    'src/test/java/com/shop/CartTest.java',
+    'src/test/kotlin/com/shop/CartTest.kt',
+    'tests/Demo/CartTests.cs',
+    'tests/cart_test.rs',
+    'tests/cart_test.rb',
+    'tests/CartTest.php',
+    'tests/cart.test.cpp',
+  ]) assert.equal(isTest(file), true, file);
 });
