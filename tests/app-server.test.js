@@ -67,3 +67,23 @@ test('webhook endpoint rejects invalid JSON even when its signature is valid', a
     assert.equal(response.status, 400);
   });
 });
+
+test('webhook event history survives an App server restart', async () => {
+  const dataDirectory = await mkdtemp(path.join(os.tmpdir(), 'devforge-app-persist-'));
+  const options = { webhookSecret: 'test-secret', appClient: { configured: false }, dataDirectory };
+  let server = createAppServer(options);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const body = Buffer.from(JSON.stringify({ action: 'completed' }));
+  const signature = 'sha256=' + createHmac('sha256', 'test-secret').update(body).digest('hex');
+  await fetch(`http://127.0.0.1:${address.port}/api/webhooks/github`, { method: 'POST', headers: { 'x-hub-signature-256': signature, 'x-github-event': 'workflow_run', 'x-github-delivery': 'persisted-event' }, body });
+  await new Promise(resolve => server.close(resolve));
+  server = createAppServer(options);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const restartedAddress = server.address();
+  const events = await fetch(`http://127.0.0.1:${restartedAddress.port}/api/events`).then(r => r.json());
+  assert.equal(events.events.length, 1);
+  assert.equal(events.events[0].event, 'workflow_run');
+  await new Promise(resolve => server.close(resolve));
+  await rm(dataDirectory, { recursive: true, force: true });
+});
