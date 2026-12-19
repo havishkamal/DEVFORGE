@@ -51,7 +51,9 @@ test('maps TOML and XML setting names without returning configuration values', a
   const toml = '[database]\nhost = "private-host"\nport = 5432\n';
   const xml = '<settings>\n  <database>\n    <host>private-host</host>\n  </database>\n</settings>';
   assert.equal(isConfigFile('config/app.toml'), true);
-  assert.equal(isConfigFile('config/settings.xml'), true);\n  assert.equal(isConfigFile('Cargo.toml'), false);\n  assert.equal(isConfigFile('pyproject.toml'), false);
+  assert.equal(isConfigFile('config/settings.xml'), true);
+  assert.equal(isConfigFile('Cargo.toml'), false);
+  assert.equal(isConfigFile('pyproject.toml'), false);
   assert.deepEqual(definitions('config/app.toml', toml).map((x) => x.key), ['database.host', 'database.port']);
   assert.deepEqual(definitions('config/settings.xml', xml).map((x) => x.key), ['settings.database.host']);
   assert.doesNotMatch(JSON.stringify(definitions('config/app.toml', toml)), /private-host|5432/);
