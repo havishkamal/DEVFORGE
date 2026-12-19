@@ -107,10 +107,12 @@ export function resolveImport(fromFile, name, fileSet) {
     if (name.startsWith('rustuse:')) {
       const parts = name.slice(8).split(':').filter(Boolean);
       const roots = [dir, 'src'];
-      for (const root of roots) {
-        const base = path.posix.join(root, ...parts);
-        const hit = pick([base + '.rs', base + '/mod.rs']);
-        if (hit) return hit;
+      for (let length = parts.length; length > 0; length--) {
+        for (const root of roots) {
+          const base = path.posix.join(root, ...parts.slice(0, length));
+          const hit = pick([base + '.rs', base + '/mod.rs']);
+          if (hit) return hit;
+        }
       }
     }
     return null;
